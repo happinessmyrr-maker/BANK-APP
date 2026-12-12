@@ -1,3 +1,4 @@
+
 """Django settings for DeThri (Investment & Crypto Wallet platform)."""
 
 import os
@@ -7,159 +8,205 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 try:
     from dotenv import load_dotenv
-    load_dotenv(BASE_DIR / '.env')
+    load_dotenv(BASE_DIR / ".env")
 except ImportError:
     pass
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-insecure-dethri-key-change-in-production')
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "dev-insecure-dethri-key-change-in-production"
+)
 
-_raw_hosts = os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost')
-ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+
+# Allowed domains
+_raw_hosts = os.environ.get(
+    "DJANGO_ALLOWED_HOSTS",
+    "127.0.0.1,localhost,bank-app-six-alpha.vercel.app,bank-app-git-dethri-austech.vercel.app"
+)
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in _raw_hosts.split(",")
+    if host.strip()
+]
+
+# CSRF trusted origins
+_raw_origins = os.environ.get(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "https://bank-app-six-alpha.vercel.app,https://bank-app-git-dethri-austech.vercel.app"
+)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in _raw_origins.split(",")
+    if origin.strip()
+]
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'accounts',
-    'plans',
-    'investments',
-<<<<<<< HEAD
-    'ledger',
-=======
-    'crypto',
-    'ledger',
-    'payments',
->>>>>>> ea32552 (MAIN)
-    'payouts',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+
+    "accounts",
+    "plans",
+    "investments",
+    "crypto",
+    "ledger",
+    "payments",
+    "payouts",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'accounts.middleware.InactivityLogoutMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.InactivityLogoutMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'dethri.urls'
+ROOT_URLCONF = "dethri.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
-                'dethri.context_processors.app_settings',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "dethri.context_processors.app_settings",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'dethri.wsgi.application'
-ASGI_APPLICATION = 'dethri.asgi.application'
+WSGI_APPLICATION = "dethri.wsgi.application"
+ASGI_APPLICATION = "dethri.asgi.application"
 
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').lower()
+# Database configuration
+DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
 
-if DB_ENGINE == 'mysql':
+if DB_ENGINE == "mysql":
     try:
         import pymysql
         pymysql.install_as_MySQLdb()
     except ImportError:
         pass
+
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('DB_NAME', 'dethri'),
-            'USER': os.environ.get('DB_USER', 'dethri_app'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-            'PORT': os.environ.get('DB_PORT', '3306'),
-            'OPTIONS': {'charset': 'utf8mb4'},
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.environ.get("DB_NAME", "dethri"),
+            "USER": os.environ.get("DB_USER", "dethri_app"),
+            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("DB_PORT", "3306"),
+            "OPTIONS": {"charset": "utf8mb4"},
+            "CONN_MAX_AGE": 60,
         }
     }
 else:
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-<<<<<<< HEAD
-            'CONN_MAX_AGE': 60,
-=======
->>>>>>> ea32552 (MAIN)
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+            "CONN_MAX_AGE": 60,
         }
     }
 
-AUTH_USER_MODEL = 'accounts.User'
-LOGIN_URL = 'accounts:login'
-LOGIN_REDIRECT_URL = 'investments:dashboard'
-LOGOUT_REDIRECT_URL = 'accounts:login'
+AUTH_USER_MODEL = "accounts.User"
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "investments:dashboard"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
 INACTIVITY_TIMEOUT_SECONDS = 60
 SESSION_SAVE_EVERY_REQUEST = True
 
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"
+    },
 ]
 
-LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'Africa/Lagos'
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "Africa/Lagos"
+
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-<<<<<<< HEAD
-DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
-=======
 # Platform configuration
-DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
-PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
+DEPOSITS_OPEN = os.environ.get("DEPOSITS_OPEN", "1") == "1"
 
-CORPORATE_BANK_NAME = os.environ.get('CORPORATE_BANK_NAME', 'Providus Bank')
-CORPORATE_ACCOUNT_NAME = os.environ.get('CORPORATE_ACCOUNT_NAME', 'DeThri Technologies Ltd')
-CORPORATE_ACCOUNT_NUMBER = os.environ.get('CORPORATE_ACCOUNT_NUMBER', '5401928374')
->>>>>>> ea32552 (MAIN)
+SITE_URL = os.environ.get(
+    "SITE_URL",
+    "https://bank-app-git-dethri-austech.vercel.app"
+)
+
+PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "")
+
+CORPORATE_BANK_NAME = os.environ.get(
+    "CORPORATE_BANK_NAME", "Providus Bank"
+)
+
+CORPORATE_ACCOUNT_NAME = os.environ.get(
+    "CORPORATE_ACCOUNT_NAME", "DeThri Technologies Ltd"
+)
+
+CORPORATE_ACCOUNT_NUMBER = os.environ.get(
+    "CORPORATE_ACCOUNT_NUMBER", "5401928374"
+)
 
 # Email configuration
-EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+
 if EMAIL_HOST:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
 else:
-    EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'DeThri Security <no-reply@dethri.tech>')
+    EMAIL_BACKEND = os.environ.get(
+        "EMAIL_BACKEND",
+        "django.core.mail.backends.console.EmailBackend"
+    )
+
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL",
+    "DeThri Security <no-reply@dethri.tech>"
+)
 
 MIN_INVEST_NGN = 5000
 PASSWORD_CHANGE_LOCK_HOURS = 4
-<<<<<<< HEAD
 
 # Google OAuth2
-GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
-GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
-=======
->>>>>>> ea32552 (MAIN)
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
