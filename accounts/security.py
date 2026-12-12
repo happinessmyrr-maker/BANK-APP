@@ -87,6 +87,17 @@ def send_confirmation_email(user, purpose: str, request=None, payload: dict = No
             f'If you did not request this change, ignore this message.\n\n'
             f'— Dethri Technology 2026'
         )
+    elif purpose == EmailConfirmationCode.PURPOSE_PASSWORD_RESET:
+        subject = 'DeThri — Reset Your Password'
+        path = reverse('accounts:password_reset_confirm', kwargs={'token': record.token})
+        link = request.build_absolute_uri(path) if request else f'{site_url}{path}'
+        body = (
+            f'Hello {user.full_name or user.username},\n\n'
+            f'We received a request to reset the password for your DeThri account ({user.reg_no}).\n'
+            f'Use this one-time link within 15 minutes:\n{link}\n\n'
+            f'If you did not request this reset, ignore this email. Your password will not change.\n\n'
+            f'— Dethri Technology 2026'
+        )
     else:
         subject = 'DeThri — Two-Factor Verification Code'
         body = (

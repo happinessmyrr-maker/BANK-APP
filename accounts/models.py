@@ -168,10 +168,12 @@ class EmailConfirmationCode(models.Model):
     PURPOSE_SIGNUP = 'signup'
     PURPOSE_DETAIL_CHANGE = 'detail_change'
     PURPOSE_TWO_FACTOR = 'two_factor'
+    PURPOSE_PASSWORD_RESET = 'password_reset'
     PURPOSE_CHOICES = [
         (PURPOSE_SIGNUP, 'Signup Email Confirmation'),
         (PURPOSE_DETAIL_CHANGE, 'Account Detail Change Confirmation'),
         (PURPOSE_TWO_FACTOR, 'Two-Factor Login Code'),
+        (PURPOSE_PASSWORD_RESET, 'Password Reset'),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_codes')

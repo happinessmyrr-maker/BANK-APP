@@ -34,6 +34,7 @@ class InactivityLogoutMiddleware:
                         )
                     return redirect(login_url)
 
-                request.session['last_activity'] = now
+                if request.path != reverse('accounts:support_chat_updates'):
+                    request.session['last_activity'] = now
 
         return self.get_response(request)

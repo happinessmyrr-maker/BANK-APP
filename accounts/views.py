@@ -2,12 +2,14 @@ import json
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, password_validation
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.chatbot import generate_bot_reply
 from accounts.models import EmailConfirmationCode, KYCProfile, SupportMessage, User
@@ -156,6 +158,86 @@ def confirm_email_token_view(request, token):
     request.session.pop('pending_confirm_user_id', None)
     messages.success(request, f'Email confirmed! Welcome to DeThri ({user.reg_no}).')
     return _complete_login(request, user)
+
+
+def password_reset_request_view(request):
+    if request.user.is_authenticated:
+        return redirect('investments:dashboard')
+
+    sent = False
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip()
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+            email_verified=True,
+        ).first() if email else None
+        if user:
+            send_confirmation_email(
+                user,
+                EmailConfirmationCode.PURPOSE_PASSWORD_RESET,
+                request=request,
+            )
+        sent = True
+
+    return render(request, 'password_reset_request.html', {'sent': sent})
+
+
+def password_reset_confirm_view(request, token):
+    reset_record = EmailConfirmationCode.objects.filter(
+        token=token,
+        purpose=EmailConfirmationCode.PURPOSE_PASSWORD_RESET,
+        is_used=False,
+    ).select_related('user').first()
+    if not reset_record or reset_record.is_expired or not reset_record.user.is_active:
+        messages.error(request, 'This password reset link is invalid or expired. Request a new one.')
+        return redirect('accounts:password_reset_request')
+
+    error = None
+    if request.method == 'POST':
+        new_password = request.POST.get('new_password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+        if not new_password or not confirm_password:
+            error = 'Enter and confirm your new password.'
+        elif new_password != confirm_password:
+            error = 'The passwords do not match.'
+        else:
+            try:
+                password_validation.validate_password(new_password, reset_record.user)
+            except ValidationError as exc:
+                error = ' '.join(exc.messages)
+
+        if not error:
+            with transaction.atomic():
+                reset_record = EmailConfirmationCode.objects.select_for_update().filter(
+                    token=token,
+                    purpose=EmailConfirmationCode.PURPOSE_PASSWORD_RESET,
+                    is_used=False,
+                ).select_related('user').first()
+                if not reset_record or reset_record.is_expired or not reset_record.user.is_active:
+                    messages.error(request, 'This password reset link is invalid or expired. Request a new one.')
+                    return redirect('accounts:password_reset_request')
+
+                user = reset_record.user
+                user.set_password(new_password)
+                user.password_changed_at = timezone.now()
+                user.save(update_fields=['password', 'password_changed_at'])
+                reset_record.is_used = True
+                reset_record.save(update_fields=['is_used'])
+                EmailConfirmationCode.objects.filter(
+                    user=user,
+                    purpose=EmailConfirmationCode.PURPOSE_PASSWORD_RESET,
+                    is_used=False,
+                ).update(is_used=True)
+
+            send_password_change_alert(user)
+            messages.success(
+                request,
+                'Your password has been reset. Withdrawals and other transactions are locked for 4 hours.',
+            )
+            return redirect('accounts:login')
+
+    return render(request, 'password_reset_confirm.html', {'error': error})
 
 
 def login_view(request):
@@ -456,7 +538,7 @@ def profile_view(request):
         welcome = SupportMessage.objects.create(
             user=request.user,
             sender_type=SupportMessage.SENDER_BOT,
-            message=generate_bot_reply(request.user, 'help'),
+            message='Welcome to DeThri Customer Care. Send us a message about your issue and our support team will reply in this chat.',
             is_read_by_admin=True,
         )
         chat_messages = [welcome]
@@ -535,54 +617,124 @@ def biometric_unlock_view(request):
 @login_required
 @require_POST
 def support_chat_view(request):
-    """Save user inquiry, generate project-informed bot reply, and persist for admin visibility."""
+    """Send a customer-care message or request an explicit quick FAQ answer."""
     is_json = request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     if request.content_type == 'application/json':
         try:
             payload = json.loads(request.body.decode('utf-8') or '{}')
         except json.JSONDecodeError:
-            payload = {}
+            return JsonResponse({'ok': False, 'error': 'Invalid message request.'}, status=400)
         msg_text = str(payload.get('message', '')).strip()
+        target_user_id = payload.get('user_id')
+        mode = payload.get('mode', 'support')
     else:
         msg_text = request.POST.get('message', '').strip()
+        target_user_id = request.POST.get('user_id')
+        mode = request.POST.get('mode', 'support')
 
     if not msg_text:
         if is_json:
-            return JsonResponse({'ok': False, 'error': 'Please enter your question.'}, status=400)
+            return JsonResponse({'ok': False, 'error': 'Please enter a message.'}, status=400)
         messages.error(request, 'Please type a message before sending.')
         return redirect('accounts:profile')
+    if len(msg_text) > 2000:
+        error = 'Messages must be 2,000 characters or fewer.'
+        if is_json:
+            return JsonResponse({'ok': False, 'error': error}, status=400)
+        messages.error(request, error)
+        return redirect('accounts:profile')
 
-    user_msg = SupportMessage.objects.create(
-        user=request.user,
-        sender_type=SupportMessage.SENDER_USER,
-        message=msg_text,
-        is_read_by_admin=False,
-    )
-    bot_text = generate_bot_reply(request.user, msg_text)
-    bot_msg = SupportMessage.objects.create(
-        user=request.user,
-        sender_type=SupportMessage.SENDER_BOT,
-        message=bot_text,
-        is_read_by_admin=True,
-    )
+    if request.user.is_operations_staff and target_user_id:
+        chat_user = get_object_or_404(User, pk=target_user_id)
+        if chat_user.is_operations_staff:
+            return JsonResponse({'ok': False, 'error': 'Choose a customer conversation.'}, status=400)
+        reply_msg = SupportMessage.objects.create(
+            user=chat_user,
+            sender_type=SupportMessage.SENDER_ADMIN,
+            sender_admin=request.user,
+            message=msg_text,
+            is_read_by_admin=True,
+        )
+        SupportMessage.objects.filter(
+            user=chat_user,
+            sender_type=SupportMessage.SENDER_USER,
+            is_read_by_admin=False,
+        ).update(is_read_by_admin=True)
+        response_messages = [reply_msg]
+    else:
+        user_msg = SupportMessage.objects.create(
+            user=request.user,
+            sender_type=SupportMessage.SENDER_USER,
+            message=msg_text,
+            is_read_by_admin=(mode == 'faq'),
+        )
+        response_messages = [user_msg]
+        if mode == 'faq':
+            response_messages.append(SupportMessage.objects.create(
+                user=request.user,
+                sender_type=SupportMessage.SENDER_BOT,
+                message=generate_bot_reply(request.user, msg_text),
+                is_read_by_admin=True,
+            ))
 
     if is_json:
         return JsonResponse({
             'ok': True,
-            'messages': [
-                {
-                    'id': user_msg.pk,
-                    'sender_type': user_msg.sender_type,
-                    'message': user_msg.message,
-                    'created_at': timezone.localtime(user_msg.created_at).strftime('%H:%M'),
-                },
-                {
-                    'id': bot_msg.pk,
-                    'sender_type': bot_msg.sender_type,
-                    'message': bot_msg.message,
-                    'created_at': timezone.localtime(bot_msg.created_at).strftime('%H:%M'),
-                },
-            ],
+            'messages': [_serialize_support_message(message) for message in response_messages],
         })
 
+    if request.user.is_operations_staff and target_user_id:
+        return redirect(f"/manage/?queue=chats&chat_user={chat_user.pk}")
     return redirect('accounts:profile')
+
+
+def _serialize_support_message(message):
+    sender_name = 'Admin Support' if message.sender_type == SupportMessage.SENDER_ADMIN else (
+        'You' if message.sender_type == SupportMessage.SENDER_USER else 'DeThri Assistant'
+    )
+    return {
+        'id': message.pk,
+        'sender_type': message.sender_type,
+        'sender_name': sender_name,
+        'message': message.message,
+        'created_at': timezone.localtime(message.created_at).strftime('%H:%M'),
+    }
+
+
+@login_required
+@require_http_methods(['GET'])
+def support_chat_updates_view(request):
+    """Return new messages for the signed-in customer or selected staff conversation."""
+    try:
+        after_id = max(int(request.GET.get('after', '0')), 0)
+    except (TypeError, ValueError):
+        return JsonResponse({'ok': False, 'error': 'Invalid message cursor.'}, status=400)
+
+    messages_query = SupportMessage.objects.filter(pk__gt=after_id)
+    if request.user.is_operations_staff and 'user_id' in request.GET:
+        user_id = request.GET.get('user_id', '')
+        if not user_id.isdigit():
+            return JsonResponse({'ok': False, 'error': 'Choose a customer conversation.'}, status=400)
+        chat_user = get_object_or_404(User, pk=user_id)
+        if chat_user.is_operations_staff:
+            return JsonResponse({'ok': False, 'error': 'Choose a customer conversation.'}, status=400)
+        messages_query = messages_query.filter(user=chat_user, sender_type=SupportMessage.SENDER_USER)
+    else:
+        messages_query = messages_query.filter(
+            user=request.user,
+            sender_type=SupportMessage.SENDER_ADMIN,
+        )
+
+    new_messages = list(messages_query.select_related('sender_admin').order_by('pk')[:100])
+    if request.user.is_operations_staff and new_messages:
+        SupportMessage.objects.filter(
+            pk__in=[message.pk for message in new_messages],
+            is_read_by_admin=False,
+        ).update(is_read_by_admin=True)
+    serialized = [_serialize_support_message(message) for message in new_messages]
+    for data, message in zip(serialized, new_messages):
+        if request.user.is_operations_staff:
+            data['sender_name'] = chat_user.full_name or chat_user.email
+        elif message.sender_type == SupportMessage.SENDER_ADMIN and message.sender_admin:
+            data['sender_name'] = message.sender_admin.full_name or 'Customer Care'
+    return JsonResponse({'ok': True, 'messages': serialized})
