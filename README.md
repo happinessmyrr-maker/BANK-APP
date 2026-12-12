@@ -27,3 +27,24 @@ python manage.py runserver
 ```
 
 For MySQL in production, set `DB_ENGINE=mysql` and database credentials in `.env`.
+
+### MySQL setup
+
+Run the database setup script once using a MySQL administrator account:
+
+```powershell
+mysql -u root -p < dethri_mysql_setup.sql
+```
+
+The script creates the `dethri` database and `dethri_app` user. Replace
+`a-strong-password` in both [dethri_mysql_setup.sql](dethri_mysql_setup.sql) and
+`.env` before using the application outside local development.
+
+Then configure `.env` with `DB_ENGINE=mysql` and apply the Django migrations:
+
+```powershell
+python manage.py migrate
+python manage.py seed_plans
+python manage.py createsuperuser
+python manage.py runserver
+```
