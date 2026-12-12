@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}DeThri — History{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] lg:max-w-4xl mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/80">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="w-10 h-10 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0">
+        <span class="font-title text-title-md">{{ user.initials }}</span>
+      </div>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <h1 class="font-headline text-title-lg text-light-on-surface">History</h1>
+        <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-gutter-sm">
+      {% include "partials/theme_btn.html" %}
+      <a href="{% url 'investments:dashboard' %}" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-dark-brown hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+        <span>Home</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="px-gutter-lg py-gutter-lg pb-[92px] flex flex-col gap-gutter-md">
+
+    <!-- Filter Dropdown (replaces >2 filter buttons) -->
+    <section aria-label="Filter transactions" class="flex items-center justify-between gap-gutter-md">
+      <span class="font-label text-label-md text-light-on-surface-variant">{{ items|length }} records</span>
+      <select id="history-filter-select" onchange="window.filterTx(this.value)" aria-label="Filter transaction type" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-dark-brown font-label text-label-md py-1.5 pl-3 pr-8 focus:border-dark-brown focus:ring-dark-brown">
+        <option value="all">All Types</option>
+        <option value="deposit">Transfers</option>
+        <option value="crypto_receive">Crypto Receive</option>
+        <option value="crypto_send">Crypto Send</option>
+        <option value="interest">Interest</option>
+        <option value="withdrawal">Withdrawals</option>
+      </select>
+    </section>
+
+    <!-- Ledger (2 visible + dropdown if >2) -->
+    <section aria-label="Transactions ledger" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm divide-y divide-light-outline-variant">
+      {% for item in items %}
+      {% if forloop.counter <= 2 %}
+      <div data-tx-type="{{ item.kind }}" class="tx-row p-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0
+            {% if item.kind == 'interest' %}bg-gold-tint text-on-gold-tint
+            {% elif item.kind == 'withdrawal' %}bg-light-error-container text-light-on-error-container
+            {% elif item.kind == 'crypto_send' %}bg-gold-tint text-on-gold-tint
+            {% elif item.status == 'processing' %}bg-light-warning-container text-light-on-warning-container
+            {% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {% if item.kind == 'interest' %}auto_awesome
+              {% elif item.kind == 'withdrawal' %}arrow_upward
+              {% elif item.kind == 'crypto_send' %}north_east
+              {% elif item.kind == 'crypto_receive' %}south_west
+              {% elif item.status == 'processing' %}schedule
+              {% else %}arrow_downward{% endif %}
+            </span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-title text-label-lg text-light-on-surface truncate">{{ item.title }}</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">{{ item.created_at|date:"M d, H:i" }}</p>
+          </div>
+        </div>
+        <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+          <span class="font-label text-label-md tabular-nums {% if item.is_credit %}text-light-success{% else %}text-light-on-surface{% endif %}">
+            {{ item.amount_display }}
+          </span>
+          <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if item.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+            {{ item.status_display }}
+          </span>
+        </div>
+      </div>
+      {% endif %}
+      {% empty %}
+      <div class="p-gutter-xl text-center">
+        <p class="font-body text-body-sm text-light-on-surface-variant">No transactions yet.</p>
+      </div>
+      {% endfor %}
+
+      {% if items|length > 2 %}
+      <div id="history-more-rows" class="hidden divide-y divide-light-outline-variant">
+        {% for item in items %}
+        {% if forloop.counter > 2 %}
+        <div data-tx-type="{{ item.kind }}" class="tx-row p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0
+              {% if item.kind == 'interest' %}bg-gold-tint text-on-gold-tint
+              {% elif item.kind == 'withdrawal' %}bg-light-error-container text-light-on-error-container
+              {% elif item.kind == 'crypto_send' %}bg-gold-tint text-on-gold-tint
+              {% elif item.status == 'processing' %}bg-light-warning-container text-light-on-warning-container
+              {% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {% if item.kind == 'interest' %}auto_awesome
+                {% elif item.kind == 'withdrawal' %}arrow_upward
+                {% elif item.kind == 'crypto_send' %}north_east
+                {% elif item.kind == 'crypto_receive' %}south_west
+                {% elif item.status == 'processing' %}schedule
+                {% else %}arrow_downward{% endif %}
+              </span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-title text-label-lg text-light-on-surface truncate">{{ item.title }}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant truncate">{{ item.created_at|date:"M d, H:i" }}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+            <span class="font-label text-label-md tabular-nums {% if item.is_credit %}text-light-success{% else %}text-light-on-surface{% endif %}">
+              {{ item.amount_display }}
+            </span>
+            <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if item.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+              {{ item.status_display }}
+            </span>
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <button id="history-more-btn"
+              type="button"
+              onclick="window.toggleDropdown('history-more-rows', this)"
+              aria-expanded="false"
+              data-open-label="Show less"
+              data-closed-label="More history ({{ items|length|add:'-2' }})"
+              class="w-full px-gutter-md py-gutter-sm flex items-center justify-center gap-1 text-dark-brown font-label text-label-md hover:bg-light-surface-container-low">
+        <span class="dropdown-label">More history ({{ items|length|add:'-2' }})</span>
+        <span class="material-symbols-outlined text-[18px] dropdown-chevron transition-transform">expand_more</span>
+      </button>
+      {% endif %}
+    </section>
+
+  </main>
+
+  <div class="pb-[76px]">
+    {% include "partials/footer.html" %}
+  </div>
+
+  {% include "partials/bottom_nav.html" with active_tab="history" %}
+
+</div>
+
+<script>
+  window.filterTx = function (type) {
+    var moreRows = document.getElementById('history-more-rows');
+    var moreBtn = document.getElementById('history-more-btn');
+    if (moreRows && type !== 'all') {
+      moreRows.classList.remove('hidden');
+      if (moreBtn) moreBtn.classList.add('hidden');
+    } else if (moreBtn) {
+      moreBtn.classList.remove('hidden');
+    }
+    document.querySelectorAll('.tx-row').forEach(function (row) {
+      if (type === 'all' || row.getAttribute('data-tx-type') === type) {
+        row.classList.remove('hidden');
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+  };
+</script>
+{% endblock %}

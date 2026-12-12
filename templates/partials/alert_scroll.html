@@ -1,0 +1,36 @@
+{% if demo_alerts %}
+<div role="region" aria-label="Live activity alerts" class="alert-scroll-wrap w-full bg-light-primary-container text-light-on-primary-container border-b border-dark-brown/30 overflow-hidden">
+  <div class="max-w-full flex items-center">
+    <div class="shrink-0 bg-dark-brown text-gold px-gutter-md py-2 flex items-center gap-1.5 border-r border-gold/25 z-10">
+      <span class="w-2 h-2 rounded-full bg-gold animate-pulse" aria-hidden="true"></span>
+      <span class="font-label text-label-sm uppercase tracking-wider">Live Alerts</span>
+    </div>
+    <div class="overflow-hidden flex-1 py-2">
+      <div class="alert-scroll-track items-center gap-6 px-4">
+        {% for item in demo_alerts %}
+        <span class="inline-flex items-center gap-2 whitespace-nowrap text-body-sm" title="{{ item.user_id }} • {{ item.record_type }}">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 {% if item.status == 'Completed' %}bg-emerald-400{% elif item.status == 'Pending' %}bg-gold{% else %}bg-rose-400{% endif %}"></span>
+          <span class="font-label text-on-dark-brown">{{ item.full_name }}</span>
+          <span class="text-light-on-primary-container/80">({{ item.country }})</span>
+          <span class="text-gold font-mono">₦{{ item.amount_ngn }} {{ item.plan }}</span>
+          <span class="text-light-on-primary-container">• {{ item.tx_type }} {{ item.crypto_amount }} {{ item.asset }}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-label {% if item.status == 'Completed' %}bg-emerald-900/60 text-emerald-200{% elif item.status == 'Pending' %}bg-amber-900/60 text-amber-200{% else %}bg-rose-900/60 text-rose-200{% endif %}">{{ item.status }}</span>
+          <span class="text-gold/50 text-[10px]">{{ item.user_id }}</span>
+        </span>
+        {% endfor %}
+        {% for item in demo_alerts %}
+        <span class="inline-flex items-center gap-2 whitespace-nowrap text-body-sm" aria-hidden="true">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 {% if item.status == 'Completed' %}bg-emerald-400{% elif item.status == 'Pending' %}bg-gold{% else %}bg-rose-400{% endif %}"></span>
+          <span class="font-label text-on-dark-brown">{{ item.full_name }}</span>
+          <span class="text-light-on-primary-container/80">({{ item.country }})</span>
+          <span class="text-gold font-mono">₦{{ item.amount_ngn }} {{ item.plan }}</span>
+          <span class="text-light-on-primary-container">• {{ item.tx_type }} {{ item.crypto_amount }} {{ item.asset }}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-label {% if item.status == 'Completed' %}bg-emerald-900/60 text-emerald-200{% elif item.status == 'Pending' %}bg-amber-900/60 text-amber-200{% else %}bg-rose-900/60 text-rose-200{% endif %}">{{ item.status }}</span>
+          <span class="text-gold/50 text-[10px]">{{ item.user_id }}</span>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

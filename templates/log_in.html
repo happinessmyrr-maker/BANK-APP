@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Sign In{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full flex flex-col bg-light-surface">
+
+  {% include "partials/alert_scroll.html" %}
+
+  <div class="flex-1 w-full max-w-[480px] mx-auto flex flex-col justify-between px-gutter-lg py-gutter-xl">
+
+    <div class="flex flex-col gap-gutter-xl">
+      <header class="flex items-center justify-between gap-gutter-sm">
+        <a href="{% url 'investments:landing' %}" class="flex items-center gap-gutter-sm">
+          <div class="w-10 h-10 rounded-md bg-dark-brown text-gold flex items-center justify-center">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">savings</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Sign In</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant">DeThri Account</p>
+          </div>
+        </a>
+        <div class="flex items-center gap-gutter-sm">
+          {% include "partials/theme_btn.html" %}
+          <a href="{% url 'accounts:signup' %}" class="font-label text-label-lg text-dark-brown hover:underline">Sign Up</a>
+        </div>
+      </header>
+
+      {% if messages %}
+      <div class="flex flex-col gap-gutter-xs">
+        {% for message in messages %}
+        <div role="status" class="rounded-lg p-gutter-md {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400{% else %}bg-gold-tint text-on-gold-tint{% endif %} font-body text-body-sm flex items-center justify-between gap-gutter-sm">
+          <span>{{ message }}</span>
+          <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss" class="opacity-70 hover:opacity-100">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container text-red-600 dark:text-red-400 font-label text-body-sm">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:login' %}" onsubmit="return window.validateLoginForm(event)" class="bg-light-surface-container-lowest rounded-2xl p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col gap-gutter-lg" novalidate>
+        {% csrf_token %}
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Email or Reg No</span>
+          <input id="login-identifier" type="text" name="identifier" required placeholder="you@example.com or DTH-2026-0001" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+        </label>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Password</span>
+          <div class="relative">
+            <input id="login-password" type="password" name="password" required placeholder="Password" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md pl-gutter-md pr-10 py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+            <button type="button" onclick="window.togglePassword()" aria-label="Toggle password visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-dark-brown">
+              <span id="pw-eye" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="login-client-error" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
+          <span>Sign In</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="pt-gutter-lg">
+      <p class="font-body text-body-sm text-light-on-surface-variant text-center pb-gutter-md">
+        <!-- Secured session • 60s idle auto-logout • 2FA Supported -->
+      </p>
+      {% include "partials/footer.html" %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+  window.togglePassword = function () {
+    var input = document.getElementById('login-password');
+    var eye = document.getElementById('pw-eye');
+    if (!input || !eye) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      eye.textContent = 'visibility_off';
+    } else {
+      input.type = 'password';
+      eye.textContent = 'visibility';
+    }
+  };
+
+  window.validateLoginForm = function (ev) {
+    var id = (document.getElementById('login-identifier').value || '').trim();
+    var pw = document.getElementById('login-password').value || '';
+    var errEl = document.getElementById('login-client-error');
+    if (!id || !pw) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete both Email/Reg No and Password.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+</script>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Save &amp; Crypto{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full flex flex-col bg-light-surface">
+
+  {% include "partials/alert_scroll.html" %}
+
+  <!-- Top Navigation -->
+  <header class="w-full bg-light-surface-container-lowest border-b border-light-outline-variant">
+    <div class="max-w-6xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="{% url 'investments:landing' %}" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-dark-brown text-gold flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">savings</span>
+        </div>
+        <span class="font-headline text-title-lg text-dark-brown">DeThri</span>
+      </a>
+
+      <nav aria-label="Site navigation" class="hidden sm:flex items-center gap-gutter-xl">
+        <a href="#plans" hx-boost="false" class="font-label text-label-lg text-light-on-surface-variant hover:text-dark-brown">Plans</a>
+        <a href="#how-it-works" hx-boost="false" class="font-label text-label-lg text-light-on-surface-variant hover:text-dark-brown">Steps</a>
+        <a href="#calculator" hx-boost="false" class="font-label text-label-lg text-light-on-surface-variant hover:text-dark-brown">Calculator</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        {% include "partials/theme_btn.html" %}
+        <a href="{% url 'accounts:login' %}" class="font-label text-label-lg text-dark-brown px-gutter-md py-gutter-xs rounded-md hover:bg-light-surface-container-low">Log In</a>
+        <a href="{% url 'accounts:signup' %}" class="font-label text-label-lg bg-dark-brown text-on-dark-brown px-gutter-md py-gutter-xs rounded-md hover:bg-brown-hover shadow-sm">Sign Up</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- Hero + Calculator -->
+    <section id="calculator" class="w-full bg-dark-brown text-on-dark-brown py-12">
+      <div class="max-w-6xl mx-auto px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+          <span class="font-label text-label-md text-gold">Save smart. Grow steady.</span>
+          <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-dark-brown">
+            Naira savings &amp; crypto wallets in one place.
+          </h1>
+          <p class="font-body text-body-md text-light-on-primary-container max-w-lg">
+            Earn up to 20% p.a. and manage USDT, BTC, ETH &amp; SOL effortlessly.
+          </p>
+          <div class="flex items-center gap-gutter-md pt-gutter-xs">
+            <a href="{% url 'accounts:signup' %}" class="bg-gold text-on-gold font-label text-label-lg px-gutter-xl py-gutter-sm rounded-md shadow-sm hover:opacity-95">Get Started</a>
+            <a href="#plans" hx-boost="false" class="bg-light-primary-container text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-sm rounded-md hover:opacity-90">Plans</a>
+          </div>
+        </div>
+
+        <!-- Daily Interest Calculator -->
+        <div class="lg:col-span-5 bg-light-surface-container-lowest text-light-on-surface rounded-2xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-lg text-light-on-surface">Interest Calculator</h2>
+            <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-gold-tint text-on-gold-tint">Daily Yield</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Amount (₦)</span>
+              <input id="desk-amount" type="number" value="100000" min="5000" step="5000" oninput="window.updateDeskCalc()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Plan</span>
+              <select id="desk-rate" onchange="window.updateDeskCalc()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+                <option value="0.10">Regular (10%)</option>
+                <option value="0.11">Target (11%)</option>
+                <option value="0.15">Locked (15%)</option>
+                <option value="0.20">Fixed (20%)</option>
+                <option value="0.08">Group Ajo (8%)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="bg-light-surface-container-low rounded-lg p-gutter-md grid grid-cols-2 gap-gutter-md">
+            <div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Daily</span>
+              <p id="desk-daily" class="font-headline text-headline-md text-dark-brown tabular-nums">₦27.40</p>
+            </div>
+            <div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Annual</span>
+              <p id="desk-annual" class="font-headline text-headline-md text-light-success tabular-nums">₦10,000.00</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Savings Plans (2 visible + dropdown for rest) -->
+    <section id="plans" class="max-w-6xl mx-auto px-gutter-lg py-12 flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Savings Plans</h2>
+        <button type="button"
+                onclick="window.toggleDropdown('index-more-plans', this)"
+                aria-expanded="false"
+                data-open-label="Hide plans"
+                data-closed-label="More plans (3)"
+                class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-dark-brown hover:bg-light-surface-container">
+          <span class="dropdown-label">More plans (3)</span>
+          <span class="material-symbols-outlined text-[18px] dropdown-chevron transition-transform">expand_more</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <article class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-title-md text-light-on-surface">Regular Savings</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Flexible daily savings, withdraw anytime.</p>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md tabular-nums shrink-0">10% p.a.</span>
+        </article>
+
+        <article class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-title-md text-light-on-surface">Locked Savings</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">30–365 day lock until maturity.</p>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-gold-tint text-on-gold-tint font-label text-label-md tabular-nums shrink-0">12%–18% p.a.</span>
+        </article>
+      </div>
+
+      <div id="index-more-plans" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+        <article class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-title-md text-light-on-surface">Target Savings</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Goal-based rent, fees &amp; business.</p>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md tabular-nums shrink-0">11% p.a.</span>
+        </article>
+
+        <article class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-title-md text-light-on-surface">Fixed Savings</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Lump sum paid at maturity.</p>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-gold-tint text-on-gold-tint font-label text-label-md tabular-nums shrink-0">15%–20% p.a.</span>
+        </article>
+
+        <article class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+          <div>
+            <h3 class="font-headline text-title-md text-light-on-surface">Group / Ajo</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Verified weekly or monthly circle.</p>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md tabular-nums shrink-0">8% p.a.</span>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (Dropdown for 3 steps) -->
+    <section id="how-it-works" class="w-full bg-light-surface-container-low py-10">
+      <div class="max-w-6xl mx-auto px-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-on-surface">How It Works</h2>
+          <button type="button"
+                  onclick="window.toggleDropdown('index-more-steps', this)"
+                  aria-expanded="false"
+                  data-open-label="Hide step 3"
+                  data-closed-label="More steps (1)"
+                  class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-dark-brown hover:bg-light-surface-container">
+            <span class="dropdown-label">More steps (1)</span>
+            <span class="material-symbols-outlined text-[18px] dropdown-chevron transition-transform">expand_more</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant flex items-center gap-gutter-md">
+            <span class="w-8 h-8 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center font-label text-label-md shrink-0">1</span>
+            <div>
+              <h3 class="font-title text-title-md text-light-on-surface">Sign Up</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Get your Reg No and crypto wallets.</p>
+            </div>
+          </div>
+          <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant flex items-center gap-gutter-md">
+            <span class="w-8 h-8 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center font-label text-label-md shrink-0">2</span>
+            <div>
+              <h3 class="font-title text-title-md text-light-on-surface">Verify KYC</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Upload ID &amp; selfie for review.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="index-more-steps" class="hidden">
+          <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant flex items-center gap-gutter-md">
+            <span class="w-8 h-8 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center font-label text-label-md shrink-0">3</span>
+            <div>
+              <h3 class="font-title text-title-md text-light-on-surface">Fund &amp; Earn</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Transfer with your Reg No and earn daily.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full bg-light-surface-container-lowest border-t border-light-outline-variant py-gutter-lg">
+    <div class="max-w-6xl mx-auto px-gutter-lg flex items-center justify-between gap-gutter-md flex-wrap">
+      <span class="font-headline text-title-md text-dark-brown">DeThri</span>
+      <span class="font-body text-body-sm text-light-on-surface-variant">Dethri Technology 2026</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  window.updateDeskCalc = function () {
+    var amountEl = document.getElementById('desk-amount');
+    var rateEl = document.getElementById('desk-rate');
+    if (!amountEl || !rateEl) return;
+    var amount = parseFloat(amountEl.value) || 0;
+    var rate = parseFloat(rateEl.value) || 0.10;
+    var daily = (amount * rate) / 365;
+    var annual = amount * rate;
+    document.getElementById('desk-daily').textContent = '₦' + daily.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('desk-annual').textContent = '₦' + annual.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+</script>
+{% endblock %}

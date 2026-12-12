@@ -1,0 +1,29 @@
+# DeThri — Investment & Crypto Wallet Platform
+
+Django (Python) + SQLite/MySQL backend, HTML templates styled with Tailwind CSS, and plain JavaScript.
+
+## Architecture Overview
+| App | Job |
+|---|---|
+| `accounts` | Email / Reg-No (`DTH-YYYY-NNNN`) sign-up & login, roles (`customer`, `admin`, `compliance`), KYC upload & review, linked bank profile |
+| `crypto` | Unique per-user multi-asset wallet addresses (`USDT` TRC20, `BTC`, `ETH`, `SOL`), Crypto Send & Receive workflows, transaction ledger (`Processing` / `Complete`) |
+| `plans` | 5 investment/savings plans (Regular 10%, Locked 15%, Target 11%, Fixed 20%, Group Ajo 8%) via `python manage.py seed_plans` |
+| `investments` | Investment holdings, corporate account transfer tracking (`Processing` → `Complete`), unified dashboard, unified transaction history, daily `process_maturities` job |
+| `ledger` | Append-only record of every investment transfer, daily interest credit, withdrawal, and crypto transaction |
+| `payments` | Paystack webhook handler confirming investment account transfers from `Processing` to `Complete` |
+| `payouts` | Operations desk (`/manage/`) to approve KYC and mark investment transfers, crypto transactions, and withdrawals as `Complete` |
+
+## Setup (Local SQLite)
+```bash
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python manage.py makemigrations accounts plans ledger investments crypto
+python manage.py migrate
+python manage.py seed_plans
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+For MySQL in production, set `DB_ENGINE=mysql` and database credentials in `.env`.

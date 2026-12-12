@@ -1,0 +1,92 @@
+{% if user.is_authenticated and user.biometric_lock_enabled and not request.session.biometric_unlocked %}
+<div id="biometric-lock-gate" class="fixed inset-0 z-[100] bg-light-surface/95 backdrop-blur-md flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="lock-gate-title">
+  <div class="w-full max-w-[400px] bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-xl shadow-xl flex flex-col gap-gutter-md text-center">
+    <div class="w-14 h-14 mx-auto rounded-full bg-dark-brown text-gold flex items-center justify-center">
+      <span class="material-symbols-outlined text-[28px]" aria-hidden="true">fingerprint</span>
+    </div>
+    <div>
+      <h2 id="lock-gate-title" class="font-headline text-title-lg text-light-on-surface">DeThri App Locked</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Verify with your Fingerprint / Biometrics or Transaction PIN to continue.</p>
+    </div>
+
+    <p id="lock-gate-error" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+
+    <button type="button" onclick="window.unlockWithFingerprint()" class="w-full inline-flex items-center justify-center gap-2 bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">
+      <span class="material-symbols-outlined text-[20px]">fingerprint</span>
+      <span>Unlock with Fingerprint</span>
+    </button>
+
+    <div class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
+      <input id="lock-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Or enter Transaction PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm text-center font-mono text-mono-md">
+      <button type="button" onclick="window.unlockWithPin()" class="w-full bg-light-surface-container-low text-dark-brown border border-light-outline-variant font-label text-label-md py-gutter-sm rounded-md hover:border-dark-brown">
+        Unlock with PIN
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+  window.getCsrfToken = function () {
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  };
+
+  window.unlockWithFingerprint = async function () {
+    var errEl = document.getElementById('lock-gate-error');
+    errEl.classList.add('hidden');
+    var credId = '{{ user.biometric_credential_id|escapejs }}';
+    try {
+      if (window.PublicKeyCredential && navigator.credentials && credId) {
+        var challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        var rawId = Uint8Array.from(atob(credId.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
+        await navigator.credentials.get({
+          publicKey: {
+            challenge: challenge,
+            allowCredentials: [{ id: rawId, type: 'public-key' }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+      }
+      var res = await fetch('{% url "accounts:biometric_unlock" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrfToken() },
+        body: JSON.stringify({ mode: 'webauthn', credential_id: credId || 'device-biometric' })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        document.getElementById('biometric-lock-gate').remove();
+      } else {
+        errEl.textContent = data.error || 'Biometric verification failed. Use Transaction PIN.';
+        errEl.classList.remove('hidden');
+      }
+    } catch (e) {
+      errEl.textContent = 'Biometric prompt cancelled or unavailable on this browser. Please enter your Transaction PIN.';
+      errEl.classList.remove('hidden');
+    }
+  };
+
+  window.unlockWithPin = async function () {
+    var errEl = document.getElementById('lock-gate-error');
+    var pin = (document.getElementById('lock-pin-input').value || '').trim();
+    errEl.classList.add('hidden');
+    if (!pin) {
+      errEl.textContent = 'Please enter your Transaction PIN.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    var res = await fetch('{% url "accounts:biometric_unlock" %}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrfToken() },
+      body: JSON.stringify({ mode: 'pin', transaction_pin: pin })
+    });
+    var data = await res.json();
+    if (data.ok) {
+      document.getElementById('biometric-lock-gate').remove();
+    } else {
+      errEl.textContent = data.error || 'Invalid Transaction PIN.';
+      errEl.classList.remove('hidden');
+    }
+  };
+</script>
+{% endif %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Save &amp; Grow{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] mx-auto bg-light-surface flex flex-col">
+
+  {% include "partials/alert_scroll.html" %}
+
+  <header class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest">
+    <a href="{% url 'investments:landing' %}" class="flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded-md bg-dark-brown text-gold flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">savings</span>
+      </div>
+      <span class="font-headline text-title-lg text-dark-brown">DeThri</span>
+    </a>
+    <div class="flex items-center gap-gutter-sm">
+      {% include "partials/theme_btn.html" %}
+      <a href="{% url 'accounts:login' %}" class="font-label text-label-lg text-dark-brown px-gutter-md py-gutter-xs rounded-md hover:bg-light-surface-container-low">Log In</a>
+      <a href="{% url 'accounts:signup' %}" class="font-label text-label-lg bg-dark-brown text-on-dark-brown px-gutter-md py-gutter-xs rounded-md hover:bg-brown-hover">Sign Up</a>
+    </div>
+  </header>
+
+  <main class="px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+
+    <section aria-label="Hero" class="bg-dark-brown text-on-dark-brown rounded-2xl p-gutter-xl shadow-md flex flex-col gap-gutter-md">
+      <span class="font-label text-label-md text-gold">Save smart. Grow steady.</span>
+      <h1 class="font-display text-display-lg-mobile text-on-dark-brown">Earn up to 20% p.a.</h1>
+      <p class="font-body text-body-md text-light-on-primary-container">Structured Naira plans &amp; crypto custody.</p>
+      <div>
+        <a href="{% url 'accounts:signup' %}" class="inline-flex items-center justify-center bg-gold text-on-gold font-label text-label-lg px-gutter-xl py-gutter-sm rounded-md shadow-sm hover:opacity-95">
+          Create Free Account
+        </a>
+      </div>
+    </section>
+
+    <section aria-label="Interest calculator" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-lg text-light-on-surface">Interest Calculator</h2>
+
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Amount (₦)</span>
+          <input id="calc-amount" type="number" value="100000" min="5000" step="5000" oninput="window.updateCalc()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Plan</span>
+          <select id="calc-rate" onchange="window.updateCalc()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+            <option value="0.10">Regular (10%)</option>
+            <option value="0.11">Target (11%)</option>
+            <option value="0.15">Locked (15%)</option>
+            <option value="0.20">Fixed (20%)</option>
+            <option value="0.08">Group Ajo (8%)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="bg-light-surface-container-low rounded-md p-gutter-md grid grid-cols-2 gap-gutter-md">
+        <div>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Daily</span>
+          <p id="calc-daily" class="font-headline text-title-lg text-dark-brown tabular-nums">₦27.40</p>
+        </div>
+        <div>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Annual</span>
+          <p id="calc-annual" class="font-headline text-title-lg text-light-success tabular-nums">₦10,000.00</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dropdowns for >2 lists -->
+    <details class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-hidden">
+      <summary class="p-gutter-md flex items-center justify-between cursor-pointer select-none">
+        <span class="font-headline text-title-md text-light-on-surface">How It Works (3 Steps)</span>
+        <span class="material-symbols-outlined text-[20px] text-dark-brown details-chevron transition-transform">expand_more</span>
+      </summary>
+      <div class="divide-y divide-light-outline-variant border-t border-light-outline-variant">
+        <div class="p-gutter-md flex items-center gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0 font-label text-label-sm">1</span>
+          <span class="font-body text-body-sm text-light-on-surface">Sign up &amp; get Reg No</span>
+        </div>
+        <div class="p-gutter-md flex items-center gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0 font-label text-label-sm">2</span>
+          <span class="font-body text-body-sm text-light-on-surface">Verify KYC &amp; link bank</span>
+        </div>
+        <div class="p-gutter-md flex items-center gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0 font-label text-label-sm">3</span>
+          <span class="font-body text-body-sm text-light-on-surface">Fund &amp; earn daily interest</span>
+        </div>
+      </div>
+    </details>
+
+    <details class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-hidden">
+      <summary class="p-gutter-md flex items-center justify-between cursor-pointer select-none">
+        <span class="font-headline text-title-md text-light-on-surface">Savings Plans (5)</span>
+        <span class="material-symbols-outlined text-[20px] text-dark-brown details-chevron transition-transform">expand_more</span>
+      </summary>
+      <div class="divide-y divide-light-outline-variant border-t border-light-outline-variant">
+        <div class="p-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md">Regular</span>
+          <span class="font-label text-label-md text-light-on-success-container bg-light-success-container px-2 py-0.5 rounded-full">10% p.a.</span>
+        </div>
+        <div class="p-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md">Locked</span>
+          <span class="font-label text-label-md text-on-gold-tint bg-gold-tint px-2 py-0.5 rounded-full">12%–18% p.a.</span>
+        </div>
+        <div class="p-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md">Target</span>
+          <span class="font-label text-label-md text-light-on-success-container bg-light-success-container px-2 py-0.5 rounded-full">11% p.a.</span>
+        </div>
+        <div class="p-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md">Fixed</span>
+          <span class="font-label text-label-md text-on-gold-tint bg-gold-tint px-2 py-0.5 rounded-full">15%–20% p.a.</span>
+        </div>
+        <div class="p-gutter-md flex items-center justify-between">
+          <span class="font-title text-title-md">Group / Ajo</span>
+          <span class="font-label text-label-md text-light-on-success-container bg-light-success-container px-2 py-0.5 rounded-full">8% p.a.</span>
+        </div>
+      </div>
+    </details>
+
+  </main>
+
+  {% include "partials/footer.html" %}
+</div>
+
+<script>
+  window.updateCalc = function () {
+    var amountEl = document.getElementById('calc-amount');
+    var rateEl = document.getElementById('calc-rate');
+    if (!amountEl || !rateEl) return;
+    var amount = parseFloat(amountEl.value) || 0;
+    var rate = parseFloat(rateEl.value) || 0.10;
+    var daily = (amount * rate) / 365;
+    var annual = amount * rate;
+    document.getElementById('calc-daily').textContent = '₦' + daily.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('calc-annual').textContent = '₦' + annual.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+</script>
+{% endblock %}

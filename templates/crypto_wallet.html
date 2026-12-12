@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Crypto Wallet{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] lg:max-w-4xl mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/80 bg-light-surface sticky top-0 z-30">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="w-10 h-10 rounded-full bg-dark-brown text-gold flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">currency_bitcoin</span>
+      </div>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <h1 class="font-headline text-title-md text-light-on-surface truncate">Crypto Wallet</h1>
+        <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-gutter-sm shrink-0">
+      {% include "partials/theme_btn.html" %}
+      <a href="{% url 'investments:history' %}" aria-label="History" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low shrink-0">
+        <span class="material-symbols-outlined text-[19px]" aria-hidden="true">history</span>
+      </a>
+    </div>
+  </header>
+
+  {% if user.is_transaction_locked %}
+  <div class="px-gutter-lg pt-gutter-md">
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container border border-red-400/50 text-red-700 dark:text-red-300 font-body text-body-sm flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[18px] shrink-0">lock_clock</span>
+      <span>Password recently changed. All transactions are locked for 4 hours until {{ user.transaction_locked_until|date:"M d, H:i" }}.</span>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if messages %}
+  <div class="px-gutter-lg pt-gutter-md flex flex-col gap-gutter-xs">
+    {% for message in messages %}
+    <div role="status" class="px-gutter-md py-gutter-sm rounded-lg flex items-center justify-between gap-gutter-sm {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400 font-semibold{% elif 'warning' in message.tags %}bg-light-warning-container text-light-on-warning-container{% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+      <span class="font-body text-body-sm">{{ message }}</span>
+      <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss" class="opacity-70 hover:opacity-100">
+        <span class="material-symbols-outlined text-[16px]">close</span>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="px-gutter-lg py-gutter-lg flex-1 flex flex-col gap-gutter-lg">
+
+    <!-- Crypto Portfolio Summary -->
+    <section aria-label="Crypto portfolio summary">
+      <article class="bg-dark-brown text-on-dark-brown rounded-2xl p-gutter-xl shadow-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-body text-body-md text-light-on-primary-container">Total Crypto Balance</span>
+            <button type="button" onclick="window.toggleCryptoBalanceVisibility()" aria-label="Toggle crypto balance" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary-container hover:text-on-dark-brown">
+              <span id="crypto-eye-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-light-primary-container text-gold font-label text-label-sm">Custodial</span>
+        </div>
+
+        <div>
+          <p id="crypto-hero-usd" data-raw="${{ crypto_total_usd|floatformat:2 }}" class="crypto-balance-val font-display text-display-lg-mobile text-on-dark-brown tabular-nums">${{ crypto_total_usd|floatformat:2 }}</p>
+          <p class="crypto-balance-val font-body text-body-sm text-gold tabular-nums mt-0.5" data-raw="≈ ₦{{ crypto_total_ngn|floatformat:2 }}">≈ ₦{{ crypto_total_ngn|floatformat:2 }}</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-primary-container">
+          <button type="button" onclick="window.openSendForCurrentAsset()" class="inline-flex items-center justify-center gap-1.5 bg-light-surface-container-lowest text-dark-brown font-label text-label-md py-gutter-sm px-gutter-md rounded-md hover:opacity-95">
+            <span class="material-symbols-outlined text-[18px]">north_east</span>
+            <span>Send Crypto</span>
+          </button>
+          <button type="button" onclick="window.openReceiveForCurrentAsset()" class="inline-flex items-center justify-center gap-1.5 bg-gold text-on-gold font-label text-label-md py-gutter-sm px-gutter-md rounded-md hover:opacity-95">
+            <span class="material-symbols-outlined text-[18px]">south_west</span>
+            <span>Receive Crypto</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Active Asset & Wallet Address Card -->
+    <section class="bg-light-surface-container-lowest rounded-2xl p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+        <h2 class="font-headline text-title-md text-light-on-surface">Asset Wallet</h2>
+        <select id="side-wallet-select" onchange="window.selectWalletFromDropdown(this)" aria-label="Select crypto asset" class="rounded-md border border-light-outline-variant bg-light-surface-container-low text-dark-brown font-label text-label-md py-1 pl-3 pr-8 focus:border-dark-brown focus:ring-dark-brown">
+          {% for wallet in crypto_wallets %}
+          <option value="{{ wallet.asset }}"
+                  data-network="{{ wallet.network }}"
+                  data-address="{{ wallet.address }}"
+                  data-balance="{{ wallet.balance.normalize }}"
+                  data-usd="{{ wallet.usd_balance|floatformat:2 }}"
+                  {% if forloop.first %}selected{% endif %}>
+            {{ wallet.asset }} ({{ wallet.network }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if primary_wallet %}
+      <div class="bg-dark-brown text-on-dark-brown rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <span id="side-wallet-asset-label" class="font-body text-body-sm text-light-on-primary-container">{{ primary_wallet.asset }} Balance</span>
+            <p id="side-wallet-balance" data-raw="{{ primary_wallet.balance.normalize }} {{ primary_wallet.asset }}" class="crypto-balance-val font-display text-headline-md text-on-dark-brown tabular-nums">{{ primary_wallet.balance.normalize }} {{ primary_wallet.asset }}</p>
+            <span id="side-wallet-usd" data-raw="≈ ${{ primary_wallet.usd_balance|floatformat:2 }}" class="crypto-balance-val font-body text-body-sm text-gold tabular-nums">≈ ${{ primary_wallet.usd_balance|floatformat:2 }}</span>
+          </div>
+          <span id="side-wallet-network" class="px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+            {{ primary_wallet.network }}
+          </span>
+        </div>
+
+        <div class="bg-light-primary-container rounded-lg p-gutter-md flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm text-light-on-primary-container">Wallet Address</span>
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" onclick="window.toggleAddressVisibility()" aria-label="Toggle wallet address visibility" class="inline-flex items-center gap-1 text-light-on-primary-container hover:text-gold font-label text-label-sm">
+                <span id="addr-eye-icon" class="material-symbols-outlined text-[15px]">visibility</span>
+                <span id="addr-eye-label">Hide</span>
+              </button>
+              <button type="button" onclick="window.copyCurrentWalletAddress()" class="inline-flex items-center gap-1 text-gold font-label text-label-sm hover:underline">
+                <span class="material-symbols-outlined text-[14px]">content_copy</span>
+                <span id="wallet-copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+          <p id="side-wallet-address" data-address="{{ primary_wallet.address }}" class="wallet-address-text font-mono text-mono-md text-on-dark-brown break-all select-all">{{ primary_wallet.address }}</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- All Wallet Addresses with visibility option -->
+      <details open class="border border-light-outline-variant rounded-lg overflow-hidden">
+        <summary class="px-gutter-md py-gutter-sm bg-light-surface-container-low flex items-center justify-between cursor-pointer select-none">
+          <span class="font-label text-label-md text-dark-brown">All Wallet Addresses ({{ crypto_wallets|length }})</span>
+          <span class="material-symbols-outlined text-[18px] text-dark-brown details-chevron transition-transform">expand_more</span>
+        </summary>
+        <div class="divide-y divide-light-outline-variant border-t border-light-outline-variant">
+          {% for wallet in crypto_wallets %}
+          <div class="p-gutter-sm px-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-label text-label-md text-light-on-surface">{{ wallet.asset }}</span>
+                <span class="px-1.5 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">{{ wallet.network }}</span>
+              </div>
+              <p class="wallet-address-text font-mono text-body-sm text-light-on-surface-variant truncate" data-address="{{ wallet.address }}">{{ wallet.address }}</p>
+            </div>
+            <div class="shrink-0 flex items-center gap-2">
+              <span class="crypto-balance-val font-label text-label-sm text-light-on-surface tabular-nums" data-raw="{{ wallet.balance.normalize }} {{ wallet.asset }}">${{ wallet.usd_balance|floatformat:2 }}</span>
+              <button type="button" onclick="window.toggleAddressVisibility()" aria-label="Toggle address visibility" class="w-7 h-7 rounded-md bg-light-surface-container-low text-dark-brown hover:bg-light-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[15px] addr-eye-sync">visibility</span>
+              </button>
+              <button type="button" onclick="window.copyText('{{ wallet.address }}', 'copy-w-{{ wallet.asset }}')" aria-label="Copy {{ wallet.asset }}" class="w-7 h-7 rounded-md bg-light-surface-container-low text-dark-brown hover:bg-light-surface-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[15px]">content_copy</span>
+              </button>
+              <span id="copy-w-{{ wallet.asset }}" class="hidden font-label text-label-sm text-light-success">✓</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+    </section>
+
+    <!-- Crypto Activity -->
+    <section aria-label="Recent crypto transactions" class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-md text-light-on-surface">Crypto Activity</h2>
+        <a href="{% url 'investments:history' %}" class="font-label text-label-md text-dark-brown hover:underline">Full History</a>
+      </div>
+
+      <div class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm divide-y divide-light-outline-variant">
+        {% for ctx in recent_crypto %}
+        <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 {% if ctx.direction == 'receive' %}bg-light-success-container text-light-on-success-container{% else %}bg-gold-tint text-on-gold-tint{% endif %}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{% if ctx.direction == 'receive' %}south_west{% else %}north_east{% endif %}</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-title text-label-lg text-light-on-surface">{{ ctx.get_direction_display }} {{ ctx.asset }}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant truncate">{{ ctx.network }} • {{ ctx.short_counterparty }}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+            <span class="font-label text-label-md tabular-nums {% if ctx.direction == 'receive' %}text-light-success{% else %}text-light-on-surface{% endif %}">
+              {% if ctx.direction == 'receive' %}+{% else %}-{% endif %}{{ ctx.amount.normalize }} {{ ctx.asset }}
+            </span>
+            <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if ctx.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+              {{ ctx.get_status_display }}
+            </span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-gutter-md text-center">
+          <p class="font-body text-body-sm text-light-on-surface-variant">No crypto transactions yet.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+  </main>
+
+  <div class="pb-[76px]">
+    {% include "partials/footer.html" %}
+  </div>
+
+  {% include "partials/bottom_nav.html" with active_tab="crypto" %}
+
+</div>
+
+<!-- MODAL: CRYPTO SEND -->
+<div id="modal-crypto-send" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="send-modal-title">
+  <div class="w-full max-w-[480px] bg-light-surface-container-lowest rounded-t-2xl sm:rounded-2xl p-gutter-xl shadow-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 id="send-modal-title" class="font-headline text-title-lg text-light-on-surface">Send Crypto</h3>
+      <button type="button" onclick="window.closeModal('modal-crypto-send')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form id="crypto-send-form" method="post" action="{% url 'crypto:send' %}" onsubmit="return window.validateCryptoSendForm(event)" class="flex flex-col gap-gutter-md" novalidate>
+      {% csrf_token %}
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Asset</span>
+        <select id="send-asset-select" name="asset" onchange="window.checkCryptoSendBalance()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-dark-brown focus:ring-dark-brown">
+          {% for wallet in crypto_wallets %}
+          <option value="{{ wallet.asset }}" data-balance="{{ wallet.balance.normalize }}">{{ wallet.asset }} ({{ wallet.network }}) — Avail: {{ wallet.balance.normalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-light-on-surface">Recipient Address</span>
+          <button type="button" onclick="window.pickContactForSend()" class="font-label text-label-sm text-dark-brown hover:underline inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">contacts</span>
+            <span>Contacts</span>
+          </button>
+        </div>
+        <input id="send-recipient-input" type="text" name="recipient_address" required placeholder="0x..., T..., bc1q..." class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
+      </div>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Amount</span>
+        <input id="send-amount-input" type="number" name="amount" step="any" min="0.000001" required placeholder="0.00" oninput="window.checkCryptoSendBalance()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Note</span>
+        <input type="text" name="note" placeholder="Optional note" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Transaction PIN</span>
+        <input id="send-pin-input" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="Enter 4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+
+      <p id="crypto-send-error" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Send Crypto</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CRYPTO RECEIVE -->
+<div id="modal-crypto-receive" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="receive-modal-title">
+  <div class="w-full max-w-[480px] bg-light-surface-container-lowest rounded-t-2xl sm:rounded-2xl p-gutter-xl shadow-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 id="receive-modal-title" class="font-headline text-title-lg text-light-on-surface">Receive Crypto</h3>
+      <button type="button" onclick="window.closeModal('modal-crypto-receive')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="flex flex-col gap-gutter-sm">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Asset</span>
+        <select id="receive-asset-select" onchange="window.syncReceiveModalAddress()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-dark-brown focus:ring-dark-brown">
+          {% for wallet in crypto_wallets %}
+          <option value="{{ wallet.asset }}" data-network="{{ wallet.network }}" data-address="{{ wallet.address }}">{{ wallet.asset }} — {{ wallet.network }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="bg-dark-brown text-on-dark-brown rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span id="receive-network-badge" class="font-label text-label-sm text-gold"></span>
+          <button type="button" onclick="window.toggleAddressVisibility()" class="inline-flex items-center gap-1 text-light-on-primary-container hover:text-gold font-label text-label-sm">
+            <span class="material-symbols-outlined text-[15px] addr-eye-sync">visibility</span>
+            <span class="addr-eye-text">Hide</span>
+          </button>
+        </div>
+        <p id="receive-address-text" data-address="" class="wallet-address-text font-mono text-mono-md break-all select-all"></p>
+        <button type="button" onclick="window.copyText(document.getElementById('receive-address-text').getAttribute('data-address'), 'receive-copy-msg')" class="inline-flex items-center justify-center gap-1.5 bg-gold text-on-gold font-label text-label-md py-gutter-sm rounded-md">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span>
+          <span>Copy Address</span>
+        </button>
+        <span id="receive-copy-msg" class="hidden font-label text-label-sm text-light-success-container text-center">Copied!</span>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'crypto:receive' %}" onsubmit="return window.validateReceiveForm(event)" class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" novalidate>
+      {% csrf_token %}
+      <input type="hidden" id="receive-form-asset" name="asset" value="USDT">
+      <p class="font-label text-label-md text-light-on-surface">Notify Deposit</p>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <input id="receive-amount-input" type="number" name="amount" step="any" min="0.000001" required placeholder="Amount" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+        <input id="receive-sender-input" type="text" name="sender_address" required placeholder="Sender address" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+      </div>
+      <p id="crypto-receive-error" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+      <button type="submit" class="w-full bg-light-surface-container-low text-dark-brown border border-light-outline-variant font-label text-label-md py-gutter-sm rounded-md hover:border-dark-brown">Submit Deposit</button>
+    </form>
+  </div>
+</div>
+
+{{ fees_map|json_script:"crypto-fees-data" }}
+<script>
+  window.dethriCryptoBalancesVisible = true;
+  window.dethriAddressesVisible = true;
+  window.dethriSideAsset = '{{ primary_wallet.asset|default:"USDT" }}';
+  window.dethriCryptoFees = JSON.parse(document.getElementById('crypto-fees-data').textContent || '{}');
+
+  window.toggleCryptoBalanceVisibility = function () {
+    window.dethriCryptoBalancesVisible = !window.dethriCryptoBalancesVisible;
+    var eye = document.getElementById('crypto-eye-icon');
+    document.querySelectorAll('.crypto-balance-val').forEach(function (el) {
+      el.textContent = window.dethriCryptoBalancesVisible ? el.getAttribute('data-raw') : '••••••';
+    });
+    if (eye) eye.textContent = window.dethriCryptoBalancesVisible ? 'visibility' : 'visibility_off';
+  };
+
+  window.renderAddressVisibility = function () {
+    document.querySelectorAll('.wallet-address-text').forEach(function (el) {
+      var realAddr = el.getAttribute('data-address') || '';
+      if (!realAddr) return;
+      el.textContent = window.dethriAddressesVisible ? realAddr : '••••••••••••••••••••••••';
+    });
+    var mainEye = document.getElementById('addr-eye-icon');
+    var mainLbl = document.getElementById('addr-eye-label');
+    if (mainEye) mainEye.textContent = window.dethriAddressesVisible ? 'visibility' : 'visibility_off';
+    if (mainLbl) mainLbl.textContent = window.dethriAddressesVisible ? 'Hide' : 'Show';
+    document.querySelectorAll('.addr-eye-sync').forEach(function (ic) {
+      ic.textContent = window.dethriAddressesVisible ? 'visibility' : 'visibility_off';
+    });
+    document.querySelectorAll('.addr-eye-text').forEach(function (tx) {
+      tx.textContent = window.dethriAddressesVisible ? 'Hide' : 'Show';
+    });
+  };
+
+  window.toggleAddressVisibility = function () {
+    window.dethriAddressesVisible = !window.dethriAddressesVisible;
+    window.renderAddressVisibility();
+  };
+
+  window.selectWalletFromDropdown = function (sel) {
+    if (!sel || !sel.options.length) return;
+    var opt = sel.options[sel.selectedIndex];
+    window.dethriSideAsset = opt.value;
+    document.getElementById('side-wallet-asset-label').textContent = opt.value + ' Balance';
+    var balEl = document.getElementById('side-wallet-balance');
+    var rawBal = opt.getAttribute('data-balance') + ' ' + opt.value;
+    balEl.setAttribute('data-raw', rawBal);
+    balEl.textContent = window.dethriCryptoBalancesVisible ? rawBal : '••••••';
+
+    var usdEl = document.getElementById('side-wallet-usd');
+    var rawUsd = '≈ $' + opt.getAttribute('data-usd');
+    usdEl.setAttribute('data-raw', rawUsd);
+    usdEl.textContent = window.dethriCryptoBalancesVisible ? rawUsd : '••••••';
+
+    document.getElementById('side-wallet-network').textContent = opt.getAttribute('data-network');
+    var addrEl = document.getElementById('side-wallet-address');
+    addrEl.setAttribute('data-address', opt.getAttribute('data-address'));
+    window.renderAddressVisibility();
+  };
+
+  window.copyCurrentWalletAddress = function () {
+    var addr = document.getElementById('side-wallet-address').getAttribute('data-address') || '';
+    var label = document.getElementById('wallet-copy-label');
+    window.copyText(addr);
+    label.textContent = 'Copied!';
+    setTimeout(function () { label.textContent = 'Copy'; }, 2000);
+  };
+
+  window.openSendForCurrentAsset = function () {
+    var sel = document.getElementById('send-asset-select');
+    if (sel) sel.value = window.dethriSideAsset;
+    window.checkCryptoSendBalance();
+    window.openModal('modal-crypto-send');
+  };
+
+  window.openReceiveForCurrentAsset = function () {
+    var sel = document.getElementById('receive-asset-select');
+    if (sel) sel.value = window.dethriSideAsset;
+    window.openModal('modal-crypto-receive');
+  };
+
+  window.syncReceiveModalAddress = function () {
+    var sel = document.getElementById('receive-asset-select');
+    if (!sel || !sel.options.length) return;
+    var opt = sel.options[sel.selectedIndex];
+    document.getElementById('receive-network-badge').textContent = opt.getAttribute('data-network') + ' Address';
+    var rEl = document.getElementById('receive-address-text');
+    rEl.setAttribute('data-address', opt.getAttribute('data-address'));
+    document.getElementById('receive-form-asset').value = opt.value;
+    window.renderAddressVisibility();
+  };
+
+  window.checkCryptoSendBalance = function () {
+    var sel = document.getElementById('send-asset-select');
+    var amtEl = document.getElementById('send-amount-input');
+    var errEl = document.getElementById('crypto-send-error');
+    if (!sel || !amtEl || !errEl) return true;
+    var opt = sel.options[sel.selectedIndex];
+    var bal = parseFloat(opt.getAttribute('data-balance')) || 0;
+    var fee = parseFloat(window.dethriCryptoFees[opt.value] || '0') || 0;
+    var amt = parseFloat(amtEl.value);
+    if (!isNaN(amt) && amt > 0 && (amt + fee) > bal) {
+      errEl.textContent = 'Insufficient balance. Available ' + opt.value + ': ' + bal + ' (network fee: ' + fee + ' ' + opt.value + ').';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+
+  window.validateCryptoSendForm = function (ev) {
+    var errEl = document.getElementById('crypto-send-error');
+    var recipient = (document.getElementById('send-recipient-input').value || '').trim();
+    var amt = parseFloat(document.getElementById('send-amount-input').value);
+    var pin = (document.getElementById('send-pin-input').value || '').trim();
+    if (!recipient || isNaN(amt) || amt <= 0 || !pin) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete recipient address, amount, and Transaction PIN before submitting.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (!window.checkCryptoSendBalance()) {
+      ev.preventDefault();
+      return false;
+    }
+    return true;
+  };
+
+  window.validateReceiveForm = function (ev) {
+    var errEl = document.getElementById('crypto-receive-error');
+    var amt = parseFloat(document.getElementById('receive-amount-input').value);
+    var sender = (document.getElementById('receive-sender-input').value || '').trim();
+    if (isNaN(amt) || amt <= 0 || !sender) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete both deposit amount and sender address.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+
+  window.pickContactForSend = async function () {
+    var errEl = document.getElementById('crypto-send-error');
+    if (navigator.contacts && navigator.contacts.select) {
+      try {
+        var contacts = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: false });
+        if (contacts && contacts.length) {
+          fetch('{% url "accounts:security_state" %}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrfToken ? window.getCsrfToken() : '' },
+            body: JSON.stringify({ contacts_permission_granted: true })
+          }).catch(function () {});
+          var label = (contacts[0].name && contacts[0].name[0]) || (contacts[0].email && contacts[0].email[0]) || '';
+          if (label) {
+            errEl.textContent = 'Contact selected: ' + label + '. Paste their wallet address in Recipient Address.';
+            errEl.classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    } else {
+      errEl.textContent = 'Contacts access granted for quick lookup (Contact Picker API is supported on mobile browsers).';
+      errEl.classList.remove('hidden');
+    }
+  };
+</script>
+{% endblock %}

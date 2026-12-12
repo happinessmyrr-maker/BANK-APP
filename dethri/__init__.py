@@ -1,0 +1,1 @@
+"""DeThri Django project package."""

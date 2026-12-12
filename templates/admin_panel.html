@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Admin Desk{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full flex flex-col lg:flex-row bg-light-surface">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden lg:flex w-64 shrink-0 bg-dark-brown text-on-dark-brown min-h-screen p-gutter-lg flex-col justify-between">
+    <div class="flex flex-col gap-gutter-xl">
+      <div class="flex items-center gap-gutter-sm px-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-gold text-on-gold flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+        </div>
+        <div>
+          <span class="font-headline text-title-lg text-on-dark-brown block">DeThri Admin</span>
+          <span class="font-body text-body-sm text-light-on-primary-container">Operations</span>
+        </div>
+      </div>
+
+      <nav aria-label="Admin queues" class="flex flex-col gap-gutter-xs">
+        <button type="button" onclick="window.switchQueue('payments', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md bg-light-primary-container text-on-dark-brown font-label text-label-md text-left">
+          <span>Transfers</span>
+          <span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-label text-label-sm tabular-nums">{{ pending_deposit_count }}</span>
+        </button>
+        <button type="button" onclick="window.switchQueue('crypto', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md text-light-on-primary-container hover:bg-light-primary-container font-label text-label-md text-left">
+          <span>Crypto</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-surface-container-lowest text-dark-brown font-label text-label-sm tabular-nums">{{ pending_crypto_count }}</span>
+        </button>
+        <button type="button" onclick="window.switchQueue('kyc', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md text-light-on-primary-container hover:bg-light-primary-container font-label text-label-md text-left">
+          <span>KYC</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-surface-container-lowest text-dark-brown font-label text-label-sm tabular-nums">{{ pending_kyc_count }}</span>
+        </button>
+        <button type="button" onclick="window.switchQueue('withdrawals', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md text-light-on-primary-container hover:bg-light-primary-container font-label text-label-md text-left">
+          <span>Withdrawals</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-surface-container-lowest text-dark-brown font-label text-label-sm tabular-nums">{{ pending_withdrawal_count }}</span>
+        </button>
+        <button type="button" onclick="window.switchQueue('users', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md text-light-on-primary-container hover:bg-light-primary-container font-label text-label-md text-left">
+          <span>Users</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-surface-container-lowest text-dark-brown font-label text-label-sm tabular-nums">{{ total_users }}</span>
+        </button>
+        <button type="button" onclick="window.switchQueue('chats', this)" class="admin-nav-btn flex items-center justify-between px-gutter-md py-gutter-sm rounded-md text-light-on-primary-container hover:bg-light-primary-container font-label text-label-md text-left">
+          <span>Support Chats</span>
+          <span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-label text-label-sm tabular-nums">{{ unread_chat_count }}</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="px-gutter-sm pt-gutter-md border-t border-light-primary-container">
+      <a href="{% url 'investments:dashboard' %}" class="text-gold font-label text-label-md hover:underline">← Dashboard</a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg min-w-0">
+
+    <header class="flex items-center justify-between gap-gutter-md flex-wrap">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="{% url 'investments:dashboard' %}" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-dark-brown">
+          <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        </a>
+        <h1 id="queue-title" class="font-headline text-headline-md text-light-on-surface">Transfers Queue</h1>
+      </div>
+
+      <!-- Queue Dropdown (compact & mobile friendly for >2 queues) -->
+      <div class="flex items-center gap-gutter-sm">
+        {% include "partials/theme_btn.html" %}
+        <select id="admin-queue-select" onchange="window.switchQueue(this.value)" aria-label="Select queue" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-dark-brown font-label text-label-md py-1.5 pl-3 pr-8 focus:border-dark-brown focus:ring-dark-brown">
+          <option value="payments">Transfers ({{ pending_deposit_count }})</option>
+          <option value="crypto">Crypto ({{ pending_crypto_count }})</option>
+          <option value="kyc">KYC ({{ pending_kyc_count }})</option>
+          <option value="withdrawals">Withdrawals ({{ pending_withdrawal_count }})</option>
+          <option value="users">Users ({{ total_users }})</option>
+          <option value="chats">Support Chats ({{ chat_threads|length }})</option>
+        </select>
+      </div>
+    </header>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div role="status" class="rounded-lg p-gutter-md {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400 font-semibold{% else %}bg-light-success-container text-light-on-success-container{% endif %} font-body text-body-sm">
+      {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Metrics -->
+    <section aria-label="Platform metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+      <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Users</span>
+        <p class="font-headline text-headline-md text-light-on-surface tabular-nums">{{ total_users }}</p>
+      </article>
+      <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Savings</span>
+        <p class="font-headline text-headline-md text-dark-brown tabular-nums">₦{{ total_savings|floatformat:2 }}</p>
+      </article>
+      <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Crypto</span>
+        <p class="font-headline text-headline-md text-light-success tabular-nums">${{ total_crypto_usd|floatformat:2 }}</p>
+      </article>
+      <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Pending</span>
+        <p class="font-headline text-headline-md text-light-warning tabular-nums">{{ pending_deposit_count }}</p>
+      </article>
+    </section>
+
+    <!-- Panel 1: Transfers -->
+    <section id="panel-payments" class="queue-panel bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+          <tr>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Ref</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">User</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Amount</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          {% for dep in pending_deposits %}
+          <tr class="{% if forloop.counter > 2 %}hidden extra-row-payments{% endif %}">
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-dark-brown">{{ dep.reference }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface">{{ dep.user.full_name }}</td>
+            <td class="px-gutter-md py-gutter-sm font-label text-label-md text-light-success tabular-nums">₦{{ dep.amount|floatformat:2 }}</td>
+            <td class="px-gutter-md py-gutter-sm text-right">
+              <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="complete_transfer">
+                <input type="hidden" name="target_id" value="{{ dep.pk }}">
+                <button type="submit" class="px-gutter-sm py-1 rounded-md bg-dark-brown text-on-dark-brown font-label text-label-sm hover:bg-brown-hover">Complete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-gutter-md py-gutter-lg text-center text-light-on-surface-variant font-body text-body-sm">No pending transfers.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if pending_deposits|length > 2 %}
+      <button type="button" onclick="window.toggleTableRows('payments', this)" data-open="0" class="w-full px-gutter-md py-gutter-sm border-t border-light-outline-variant text-dark-brown font-label text-label-sm hover:bg-light-surface-container-low">
+        Show more ({{ pending_deposits|length|add:'-2' }}) ▾
+      </button>
+      {% endif %}
+    </section>
+
+    <!-- Panel 2: Crypto -->
+    <section id="panel-crypto" class="queue-panel hidden bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+          <tr>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Ref</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">User</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Amount</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          {% for ctx in pending_crypto %}
+          <tr class="{% if forloop.counter > 2 %}hidden extra-row-crypto{% endif %}">
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-dark-brown">{{ ctx.reference }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface">{{ ctx.user.reg_no }} • {{ ctx.get_direction_display }}</td>
+            <td class="px-gutter-md py-gutter-sm font-label text-label-md tabular-nums">{{ ctx.amount.normalize }} {{ ctx.asset }}</td>
+            <td class="px-gutter-md py-gutter-sm text-right">
+              <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="complete_crypto">
+                <input type="hidden" name="target_id" value="{{ ctx.pk }}">
+                <button type="submit" class="px-gutter-sm py-1 rounded-md bg-dark-brown text-on-dark-brown font-label text-label-sm">Complete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-gutter-md py-gutter-lg text-center text-light-on-surface-variant font-body text-body-sm">No pending crypto.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if pending_crypto|length > 2 %}
+      <button type="button" onclick="window.toggleTableRows('crypto', this)" data-open="0" class="w-full px-gutter-md py-gutter-sm border-t border-light-outline-variant text-dark-brown font-label text-label-sm hover:bg-light-surface-container-low">
+        Show more ({{ pending_crypto|length|add:'-2' }}) ▾
+      </button>
+      {% endif %}
+    </section>
+
+    <!-- Panel 3: KYC -->
+    <section id="panel-kyc" class="queue-panel hidden bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+          <tr>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Reg No</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">User</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">ID</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          {% for kyc in pending_kycs %}
+          <tr class="{% if forloop.counter > 2 %}hidden extra-row-kyc{% endif %}">
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-dark-brown">{{ kyc.user.reg_no }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface">{{ kyc.user.full_name }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-dark-brown">{{ kyc.get_id_type_display }}</td>
+            <td class="px-gutter-md py-gutter-sm text-right">
+              <form method="post" class="inline-flex items-center gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="target_id" value="{{ kyc.pk }}">
+                <button type="submit" name="action" value="approve_kyc" class="px-2.5 py-1 rounded-md bg-dark-brown text-on-dark-brown font-label text-label-sm">Approve</button>
+                <button type="submit" name="action" value="reject_kyc" class="px-2.5 py-1 rounded-md bg-light-error-container text-light-on-error-container font-label text-label-sm">Reject</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-gutter-md py-gutter-lg text-center text-light-on-surface-variant font-body text-body-sm">No pending KYC.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if pending_kycs|length > 2 %}
+      <button type="button" onclick="window.toggleTableRows('kyc', this)" data-open="0" class="w-full px-gutter-md py-gutter-sm border-t border-light-outline-variant text-dark-brown font-label text-label-sm hover:bg-light-surface-container-low">
+        Show more ({{ pending_kycs|length|add:'-2' }}) ▾
+      </button>
+      {% endif %}
+    </section>
+
+    <!-- Panel 4: Withdrawals -->
+    <section id="panel-withdrawals" class="queue-panel hidden bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+          <tr>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Ref</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Account</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Amount</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          {% for wd in pending_withdrawals %}
+          <tr class="{% if forloop.counter > 2 %}hidden extra-row-withdrawals{% endif %}">
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-dark-brown">{{ wd.reference }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface">{{ wd.destination_account }}</td>
+            <td class="px-gutter-md py-gutter-sm font-label text-label-md tabular-nums">₦{{ wd.amount|floatformat:2 }}</td>
+            <td class="px-gutter-md py-gutter-sm text-right">
+              <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="complete_transfer">
+                <input type="hidden" name="target_id" value="{{ wd.pk }}">
+                <button type="submit" class="px-gutter-sm py-1 rounded-md bg-gold text-on-gold font-label text-label-sm">Complete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-gutter-md py-gutter-lg text-center text-light-on-surface-variant font-body text-body-sm">No pending withdrawals.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if pending_withdrawals|length > 2 %}
+      <button type="button" onclick="window.toggleTableRows('withdrawals', this)" data-open="0" class="w-full px-gutter-md py-gutter-sm border-t border-light-outline-variant text-dark-brown font-label text-label-sm hover:bg-light-surface-container-low">
+        Show more ({{ pending_withdrawals|length|add:'-2' }}) ▾
+      </button>
+      {% endif %}
+    </section>
+
+    <!-- Panel 5: Users -->
+    <section id="panel-users" class="queue-panel hidden bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+          <tr>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Reg No</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Name</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Wallet</th>
+            <th class="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">KYC</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          {% for u in users %}
+          <tr class="{% if forloop.counter > 2 %}hidden extra-row-users{% endif %}">
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-dark-brown">{{ u.reg_no }}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface">{{ u.full_name|default:u.email }}</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-body-sm text-light-on-surface-variant">{{ u.primary_wallet_address|default:"—" }}</td>
+            <td class="px-gutter-md py-gutter-sm"><span class="px-2 py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">{{ u.get_kyc_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if users|length > 2 %}
+      <button type="button" onclick="window.toggleTableRows('users', this)" data-open="0" class="w-full px-gutter-md py-gutter-sm border-t border-light-outline-variant text-dark-brown font-label text-label-sm hover:bg-light-surface-container-low">
+        Show more ({{ users|length|add:'-2' }}) ▾
+      </button>
+      {% endif %}
+    </section>
+
+    <!-- Panel 6: Support Chats -->
+    <section id="panel-chats" class="queue-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+      <div class="lg:col-span-4 bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm divide-y divide-light-outline-variant overflow-hidden">
+        <div class="p-gutter-md bg-light-surface-container-low font-label text-label-md text-light-on-surface">
+          User Chat Threads ({{ chat_threads|length }})
+        </div>
+        {% for cu in chat_threads %}
+        <a href="?queue=chats&amp;chat_user={{ cu.pk }}" class="p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low {% if selected_chat_user and selected_chat_user.pk == cu.pk %}bg-gold-tint/50{% endif %}">
+          <div class="min-w-0">
+            <p class="font-title text-label-lg text-light-on-surface truncate">{{ cu.full_name|default:cu.email }}</p>
+            <p class="font-mono text-body-sm text-dark-brown truncate">{{ cu.reg_no }} • {{ cu.msg_count }} msgs</p>
+          </div>
+          {% if cu.unread_count > 0 %}
+          <span class="px-2 py-0.5 rounded-full bg-red-600 text-white font-label text-label-sm">{{ cu.unread_count }}</span>
+          {% endif %}
+        </a>
+        {% empty %}
+        <div class="p-gutter-lg text-center font-body text-body-sm text-light-on-surface-variant">No user inquiries yet.</div>
+        {% endfor %}
+      </div>
+
+      <div class="lg:col-span-8 bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm flex flex-col overflow-hidden">
+        {% if selected_chat_user %}
+        <div class="p-gutter-md bg-dark-brown text-on-dark-brown flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-title-md">{{ selected_chat_user.full_name }}</h2>
+            <p class="font-mono text-body-sm text-gold">{{ selected_chat_user.reg_no }} • {{ selected_chat_user.email }}</p>
+          </div>
+          <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-primary-container text-gold">KYC: {{ selected_chat_user.get_kyc_status_display }}</span>
+        </div>
+
+        <div class="p-gutter-md flex flex-col gap-gutter-sm max-h-[420px] overflow-y-auto bg-light-surface-container-low/40">
+          {% for msg in selected_chat_messages %}
+          <div class="flex flex-col {% if msg.sender_type == 'admin' %}items-end{% else %}items-start{% endif %}">
+            <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
+              {% if msg.sender_type == 'user' %}{{ selected_chat_user.full_name }}{% elif msg.sender_type == 'admin' %}Admin ({{ msg.sender_admin.full_name|default:"Staff" }}){% else %}DeThri Bot{% endif %} • {{ msg.created_at|date:"M d, H:i" }}
+            </span>
+            <div class="max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line {% if msg.sender_type == 'admin' %}bg-dark-brown text-on-dark-brown{% elif msg.sender_type == 'user' %}bg-gold-tint text-on-gold-tint border border-gold/30{% else %}bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface{% endif %}">{{ msg.message }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <form method="post" action="{% url 'payouts:manage' %}" class="p-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reply_support_chat">
+          <input type="hidden" name="target_id" value="{{ selected_chat_user.pk }}">
+          <input type="text" name="reply_message" required placeholder="Reply to {{ selected_chat_user.full_name }}..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+          <button type="submit" class="px-gutter-lg py-gutter-sm rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover">Send Reply</button>
+        </form>
+        {% else %}
+        <div class="p-gutter-xl text-center font-body text-body-sm text-light-on-surface-variant">Select a user conversation to inspect messages.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="mt-auto pt-gutter-lg">
+      {% include "partials/footer.html" %}
+    </div>
+
+  </main>
+</div>
+
+<script>
+  window.adminQueueTitles = {
+    payments: 'Transfers Queue',
+    crypto: 'Crypto Queue',
+    kyc: 'KYC Queue',
+    withdrawals: 'Withdrawals Queue',
+    users: 'Users & Wallets',
+    chats: 'User Support Chats'
+  };
+
+  window.switchQueue = function (key, btn) {
+    document.querySelectorAll('.queue-panel').forEach(function (p) { p.classList.add('hidden'); });
+    var panel = document.getElementById('panel-' + key);
+    if (panel) panel.classList.remove('hidden');
+    var titleEl = document.getElementById('queue-title');
+    if (titleEl) titleEl.textContent = window.adminQueueTitles[key] || 'Queue';
+    var sel = document.getElementById('admin-queue-select');
+    if (sel) sel.value = key;
+
+    document.querySelectorAll('.admin-nav-btn').forEach(function (b) {
+      b.classList.remove('bg-light-primary-container', 'text-on-dark-brown');
+      b.classList.add('text-light-on-primary-container');
+    });
+    if (btn) {
+      btn.classList.add('bg-light-primary-container', 'text-on-dark-brown');
+      btn.classList.remove('text-light-on-primary-container');
+    }
+  };
+
+  window.toggleTableRows = function (key, btn) {
+    var rows = document.querySelectorAll('.extra-row-' + key);
+    var isOpen = btn.getAttribute('data-open') === '1';
+    rows.forEach(function (r) { r.classList.toggle('hidden', isOpen); });
+    btn.setAttribute('data-open', isOpen ? '0' : '1');
+    btn.textContent = isOpen ? 'Show more (' + rows.length + ') ▾' : 'Show less ▴';
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var initialQueue = '{{ active_queue|default:"payments" }}';
+    if (initialQueue && initialQueue !== 'payments') {
+      window.switchQueue(initialQueue);
+    }
+  });
+</script>
+{% endblock %}

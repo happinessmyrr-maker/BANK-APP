@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}DeThri — New Plan{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest">
+    <div class="flex items-center gap-gutter-sm">
+      <a href="{% url 'plans:list' %}" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="font-headline text-title-lg text-light-on-surface">New Plan</h1>
+        <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-gutter-sm">
+      {% include "partials/theme_btn.html" %}
+      <a href="{% url 'investments:dashboard' %}" class="font-label text-label-md text-dark-brown hover:underline">Home</a>
+    </div>
+  </header>
+
+  <main class="px-gutter-lg py-gutter-lg flex-1 flex flex-col gap-gutter-md">
+    {% if user.is_transaction_locked %}
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container border border-red-400/50 text-red-700 dark:text-red-300 font-body text-body-sm">
+      Security lock active: Password changed recently. Transactions are disabled for 4 hours until {{ user.transaction_locked_until|date:"M d, H:i" }}.
+    </div>
+    {% endif %}
+
+    {% if messages %}
+    {% for message in messages %}
+    <div role="status" class="rounded-lg p-gutter-md {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400 font-semibold{% else %}bg-light-warning-container text-light-on-warning-container{% endif %} font-body text-body-sm">
+      {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if created_transfer %}
+    <div class="rounded-lg p-gutter-md bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-sm">
+      <div>
+        <span class="font-mono text-mono-md text-dark-brown">{{ created_transfer.reference }}</span>
+        <p class="font-body text-body-sm text-light-on-surface-variant">₦{{ created_transfer.amount|floatformat:2 }}</p>
+      </div>
+      <span class="px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-md">{{ created_transfer.get_status_display }}</span>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'investments:create_plan' %}" onsubmit="return window.validateCreatePlan(event)" class="flex flex-col gap-gutter-md" novalidate>
+      {% csrf_token %}
+
+      <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
+            <select id="cp-source" name="funding_source" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+              <option value="deposit">Bank Deposit</option>
+              <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Currency</span>
+            <select id="cp-currency" name="currency" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+              <option value="NGN">Naira (₦)</option>
+              <option value="USD">Dollar ($)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Plan</span>
+          <select id="plan-type" name="plan_id" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+            {% for plan in plans %}
+            <option value="{{ plan.pk }}" data-rate="{{ plan.annual_rate }}" data-min="{{ plan.min_amount }}" {% if plan.slug == selected_slug %}selected{% endif %}>
+              {{ plan.name }} ({{ plan.rate_display }} • Min ₦{{ plan.min_amount|floatformat:0 }})
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Title</span>
+          <input id="cp-title" type="text" name="title" required value="Target Goal" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Amount</span>
+            <input id="plan-amount" name="amount" type="number" required value="50000" min="1" step="any" oninput="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Duration</span>
+            <select id="plan-days" name="duration_days" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+              <option value="30">30 Days</option>
+              <option value="60">60 Days</option>
+              <option value="90" selected>90 Days</option>
+              <option value="180">180 Days</option>
+              <option value="365">365 Days</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Transaction PIN</span>
+          <input id="cp-pin" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="Enter 4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-mono-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+        </label>
+      </div>
+
+      <p id="cp-error" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+
+      <!-- Projected Return -->
+      <div class="bg-dark-brown text-on-dark-brown rounded-2xl p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div>
+          <span class="font-body text-body-sm text-light-on-primary-container">Daily</span>
+          <p id="proj-daily" class="font-headline text-headline-md text-gold tabular-nums">₦27.40 / day</p>
+        </div>
+        <div class="text-right">
+          <span class="font-body text-body-sm text-light-on-primary-container">Est. Interest</span>
+          <p id="proj-total" class="font-headline text-title-lg text-on-dark-brown tabular-nums">+₦2,465.75</p>
+        </div>
+      </div>
+
+      <!-- Transfer Details -->
+      <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md font-body text-body-sm">
+        <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
+        Narration: <strong class="font-mono">{{ user.reg_no }}</strong> • Min: ₦5,000 (${{ min_invest_usd }} USD)
+      </div>
+
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
+        Submit Transfer
+      </button>
+    </form>
+  </main>
+
+  <div class="pb-[76px]">
+    {% include "partials/footer.html" %}
+  </div>
+  {% include "partials/bottom_nav.html" with active_tab="invest" %}
+
+</div>
+
+<script>
+  window.cpAvailablePrincipal = parseFloat('{{ total_principal_available|default:"0" }}') || 0;
+  window.cpMinNgn = parseFloat('{{ min_invest_ngn|default:"5000" }}') || 5000;
+  window.cpMinUsd = parseFloat('{{ min_invest_usd|default:"3.09" }}') || 3.09;
+  window.cpNgnPerUsd = parseFloat('{{ ngn_per_usd|default:"1620" }}') || 1620;
+
+  window.recalcPlan = function () {
+    var sel = document.getElementById('plan-type');
+    var amountEl = document.getElementById('plan-amount');
+    var daysEl = document.getElementById('plan-days');
+    var curEl = document.getElementById('cp-currency');
+    var srcEl = document.getElementById('cp-source');
+    var errEl = document.getElementById('cp-error');
+    if (!sel || !amountEl || !daysEl) return true;
+
+    var opt = sel.options[sel.selectedIndex];
+    var ratePct = parseFloat(opt.getAttribute('data-rate')) || 10;
+    var planMin = Math.max(window.cpMinNgn, parseFloat(opt.getAttribute('data-min')) || window.cpMinNgn);
+    var rate = ratePct / 100.0;
+    var rawAmt = parseFloat(amountEl.value) || 0;
+    var cur = curEl ? curEl.value : 'NGN';
+    var ngnAmt = cur === 'USD' ? rawAmt * window.cpNgnPerUsd : rawAmt;
+    var days = parseInt(daysEl.value, 10) || 90;
+    var daily = (ngnAmt * rate) / 365;
+    var total = daily * days;
+
+    document.getElementById('proj-daily').textContent = '₦' + daily.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / day';
+    document.getElementById('proj-total').textContent = '+₦' + total.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    if (amountEl.value !== '') {
+      if (cur === 'USD' && rawAmt < (planMin / window.cpNgnPerUsd)) {
+        errEl.textContent = 'Minimum investment for this plan is $' + Math.ceil((planMin / window.cpNgnPerUsd) * 100) / 100 + ' USD (₦' + planMin.toLocaleString('en-NG') + ').';
+        errEl.classList.remove('hidden');
+        return false;
+      }
+      if (cur === 'NGN' && rawAmt < planMin) {
+        errEl.textContent = 'Minimum investment for this plan is ₦' + planMin.toLocaleString('en-NG', { minimumFractionDigits: 2 }) + ' ($' + window.cpMinUsd.toFixed(2) + '+ USD).';
+        errEl.classList.remove('hidden');
+        return false;
+      }
+      if (srcEl && srcEl.value === 'balance' && ngnAmt > window.cpAvailablePrincipal) {
+        errEl.textContent = 'Insufficient balance. Available investment balance: ₦' + window.cpAvailablePrincipal.toLocaleString('en-NG', { minimumFractionDigits: 2 }) + '.';
+        errEl.classList.remove('hidden');
+        return false;
+      }
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+
+  window.validateCreatePlan = function (ev) {
+    var title = (document.getElementById('cp-title').value || '').trim();
+    var amt = parseFloat(document.getElementById('plan-amount').value);
+    var pin = (document.getElementById('cp-pin').value || '').trim();
+    var errEl = document.getElementById('cp-error');
+    if (!title || isNaN(amt) || amt <= 0 || !pin) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete Plan Title, Amount, and Transaction PIN before submitting.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (!window.recalcPlan()) {
+      ev.preventDefault();
+      return false;
+    }
+    return true;
+  };
+  window.recalcPlan();
+</script>
+{% endblock %}

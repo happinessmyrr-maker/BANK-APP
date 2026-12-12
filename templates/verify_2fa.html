@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}DeThri — 2FA Verification{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] mx-auto bg-light-surface flex flex-col justify-between px-gutter-lg py-gutter-xl">
+
+  <div class="flex flex-col gap-gutter-xl">
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded-md bg-dark-brown text-gold flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]">verified_user</span>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-md text-light-on-surface">2-Factor Auth</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant">{{ pending_user.get_two_factor_method_display }}</p>
+        </div>
+      </div>
+      {% include "partials/theme_btn.html" %}
+    </header>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div role="status" class="rounded-lg p-gutter-md bg-gold-tint text-on-gold-tint font-body text-body-sm">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+
+    {% if error %}
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container text-red-600 dark:text-red-400 font-label text-body-sm">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:verify_2fa' %}" class="bg-light-surface-container-lowest rounded-2xl p-gutter-xl border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+      {% csrf_token %}
+      <p class="font-body text-body-sm text-light-on-surface-variant">
+        {% if pending_user.two_factor_method == 'totp' %}
+        Enter the 6-digit code from your Authenticator App.
+        {% else %}
+        Enter the 6-digit verification code sent to <strong>{{ pending_user.email }}</strong>.
+        {% endif %}
+      </p>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">6-Digit 2FA Code</span>
+        <input type="text" name="code" inputmode="numeric" maxlength="6" required placeholder="000000" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm text-center font-mono text-title-lg tracking-widest focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <button type="submit" name="action" value="verify" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">
+        Verify &amp; Sign In
+      </button>
+    </form>
+
+    {% if pending_user.two_factor_method == 'email' %}
+    <form method="post" action="{% url 'accounts:verify_2fa' %}" class="text-center">
+      {% csrf_token %}
+      <button type="submit" name="action" value="resend" class="font-label text-label-md text-dark-brown hover:underline">
+        Resend 2FA Code
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% include "partials/footer.html" %}
+</div>
+{% endblock %}

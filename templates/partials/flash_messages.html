@@ -1,0 +1,12 @@
+<div id="flash-messages" {% if oob %}hx-swap-oob="true"{% endif %} class="flex flex-col gap-gutter-xs">
+  {% if messages %}
+  {% for message in messages %}
+  <div role="status" class="px-gutter-md py-gutter-sm rounded-lg flex items-center justify-between gap-gutter-sm {% if 'error' in message.tags %}bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container{% elif 'warning' in message.tags %}bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container{% else %}bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container{% endif %}">
+    <span class="font-body text-body-sm">{{ message }}</span>
+    <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss" class="opacity-70 hover:opacity-100">
+      <span class="material-symbols-outlined text-[16px]">close</span>
+    </button>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>

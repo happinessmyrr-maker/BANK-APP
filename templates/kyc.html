@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}DeThri — KYC{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest">
+    <div class="flex items-center gap-gutter-sm">
+      <a href="{% url 'accounts:profile' %}" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="font-headline text-title-lg text-light-on-surface">KYC Verification</h1>
+        <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-gutter-sm">
+      {% include "partials/theme_btn.html" %}
+      <span role="status" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full {% if user.is_kyc_verified %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+        <span class="material-symbols-outlined text-[13px]" aria-hidden="true">{% if user.is_kyc_verified %}verified{% else %}schedule{% endif %}</span>
+        <span class="font-label text-label-sm">{{ user.get_kyc_status_display }}</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="px-gutter-lg py-gutter-lg flex-1 flex flex-col gap-gutter-md">
+
+    <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">shield_person</span>
+      <p class="font-body text-body-sm">All KYC sections must be completed for <strong>{{ user.full_name|default:user.username }}</strong> before submission.</p>
+    </div>
+
+    {% if error %}
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container text-red-600 dark:text-red-400 font-label text-body-sm">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    {% if submitted %}
+    <div role="status" class="rounded-lg p-gutter-md bg-light-success-container text-light-on-success-container flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+      <span class="font-body text-body-sm">Submitted! Status: Under Review.</span>
+    </div>
+    {% endif %}
+
+    <form id="kyc-form" method="post" action="{% url 'accounts:kyc' %}" enctype="multipart/form-data" hx-boost="false" onsubmit="return window.validateKycForm(event)" class="flex flex-col gap-gutter-md" novalidate>
+      {% csrf_token %}
+
+      <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-light-on-surface">1. Government ID</h2>
+          <span class="font-label text-label-sm text-red-600 dark:text-red-400">Required</span>
+        </div>
+
+        <select id="kyc-id-type" name="id_type" aria-label="ID Document Type" required class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+          <option value="NIN" {% if profile.id_type == 'NIN' %}selected{% endif %}>NIN</option>
+          <option value="PASSPORT" {% if profile.id_type == 'PASSPORT' %}selected{% endif %}>Passport</option>
+          <option value="DRIVERS_LICENSE" {% if profile.id_type == 'DRIVERS_LICENSE' %}selected{% endif %}>Driver's License</option>
+        </select>
+
+        <input id="kyc-id-number" type="text" name="id_number" required value="{{ profile.id_number }}" placeholder="ID Number (Required)" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-mono-md px-gutter-md py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+
+        <label class="border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md flex items-center justify-center gap-gutter-sm cursor-pointer hover:border-dark-brown">
+          <span class="material-symbols-outlined text-[22px] text-dark-brown" aria-hidden="true">upload_file</span>
+          <span id="id-file-label" class="font-label text-label-md text-dark-brown">
+            {% if profile.id_document %}Uploaded ({{ profile.id_document.name }}){% else %}Upload ID Document{% endif %}
+          </span>
+          <input id="kyc-id-file" type="file" name="id_document" accept="image/*,.pdf" data-has-existing="{% if profile.id_document %}1{% else %}0{% endif %}" class="sr-only" onchange="document.getElementById('id-file-label').textContent = this.files[0] ? this.files[0].name : 'Upload ID Document'">
+        </label>
+      </div>
+
+      <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-light-on-surface">2. Selfie with ID</h2>
+          <span class="font-label text-label-sm text-red-600 dark:text-red-400">Required</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="window.openKycCamera()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-dark-brown text-on-dark-brown font-label text-label-md py-gutter-sm px-gutter-md rounded-md hover:bg-brown-hover">
+            <span class="material-symbols-outlined text-[18px]">photo_camera</span>
+            <span>Use Camera</span>
+          </button>
+          <label class="flex-1 border border-light-outline-variant rounded-md py-gutter-sm px-gutter-md flex items-center justify-center gap-1.5 cursor-pointer hover:border-dark-brown">
+            <span class="material-symbols-outlined text-[18px] text-dark-brown">upload</span>
+            <span id="selfie-file-label" class="font-label text-label-md text-dark-brown truncate">
+              {% if profile.selfie_document %}Uploaded{% else %}Upload File{% endif %}
+            </span>
+            <input id="kyc-selfie-file" type="file" name="selfie_document" accept="image/*" data-has-existing="{% if profile.selfie_document %}1{% else %}0{% endif %}" class="sr-only" onchange="document.getElementById('selfie-file-label').textContent = this.files[0] ? this.files[0].name : 'Upload File'">
+          </label>
+        </div>
+
+        <div id="kyc-camera-box" class="hidden flex flex-col gap-gutter-sm">
+          <video id="kyc-camera-video" autoplay playsinline class="w-full rounded-lg bg-black max-h-60 object-cover"></video>
+          <canvas id="kyc-camera-canvas" class="hidden"></canvas>
+          <button type="button" onclick="window.captureKycSelfie()" class="w-full bg-gold text-on-gold font-label text-label-md py-gutter-sm rounded-md">
+            Capture Selfie Photo
+          </button>
+        </div>
+        <p id="kyc-camera-status" class="hidden font-body text-body-sm text-light-on-surface-variant"></p>
+      </div>
+
+      <div class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-light-on-surface">3. Proof of Address</h2>
+          <span class="font-label text-label-sm text-red-600 dark:text-red-400">Required</span>
+        </div>
+        <label class="border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md flex items-center justify-center gap-gutter-sm cursor-pointer hover:border-dark-brown">
+          <span class="material-symbols-outlined text-[20px] text-dark-brown" aria-hidden="true">add_a_photo</span>
+          <span id="address-file-label" class="font-label text-label-md text-dark-brown">
+            {% if profile.proof_of_address %}Uploaded ({{ profile.proof_of_address.name }}){% else %}Upload Utility Bill / Statement{% endif %}
+          </span>
+          <input id="kyc-address-file" type="file" name="proof_of_address" accept="image/*,.pdf" data-has-existing="{% if profile.proof_of_address %}1{% else %}0{% endif %}" class="sr-only" onchange="document.getElementById('address-file-label').textContent = this.files[0] ? this.files[0].name : 'Upload Utility Bill / Statement'">
+        </label>
+      </div>
+
+      <p id="kyc-client-error" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
+        Submit KYC
+      </button>
+
+    </form>
+  </main>
+
+  {% include "partials/footer.html" %}
+</div>
+
+<script>
+  window.kycCameraStream = null;
+
+  window.openKycCamera = async function () {
+    var box = document.getElementById('kyc-camera-box');
+    var video = document.getElementById('kyc-camera-video');
+    var status = document.getElementById('kyc-camera-status');
+    status.classList.remove('hidden');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.textContent = 'Camera access is not supported in this browser.';
+      return;
+    }
+    try {
+      window.kycCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      video.srcObject = window.kycCameraStream;
+      box.classList.remove('hidden');
+      status.textContent = 'Camera permission granted. Position your face and ID, then click Capture.';
+      var csrfMatch = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+      fetch('{% url "accounts:security_state" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfMatch ? decodeURIComponent(csrfMatch[1]) : '' },
+        body: JSON.stringify({ camera_permission_granted: true })
+      }).catch(function () {});
+    } catch (err) {
+      status.textContent = 'Camera permission denied. Please allow camera access or upload a selfie image.';
+    }
+  };
+
+  window.captureKycSelfie = function () {
+    var video = document.getElementById('kyc-camera-video');
+    var canvas = document.getElementById('kyc-camera-canvas');
+    var input = document.getElementById('kyc-selfie-file');
+    var lbl = document.getElementById('selfie-file-label');
+    if (!video || !canvas || !input) return;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(function (blob) {
+      if (!blob) return;
+      var file = new File([blob], 'kyc-selfie.jpg', { type: 'image/jpeg' });
+      var dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      lbl.textContent = 'kyc-selfie.jpg (Captured)';
+      if (window.kycCameraStream) {
+        window.kycCameraStream.getTracks().forEach(function (t) { t.stop(); });
+      }
+      document.getElementById('kyc-camera-box').classList.add('hidden');
+      document.getElementById('kyc-camera-status').textContent = 'Selfie photo captured and attached.';
+    }, 'image/jpeg', 0.9);
+  };
+
+  window.validateKycForm = function (ev) {
+    var errEl = document.getElementById('kyc-client-error');
+    var idNum = (document.getElementById('kyc-id-number').value || '').trim();
+    var idFile = document.getElementById('kyc-id-file');
+    var selfieFile = document.getElementById('kyc-selfie-file');
+    var addrFile = document.getElementById('kyc-address-file');
+
+    var missing = [];
+    if (!idNum) missing.push('ID Number');
+    if ((!idFile.files || !idFile.files.length) && idFile.getAttribute('data-has-existing') !== '1') {
+      missing.push('Government ID Document');
+    }
+    if ((!selfieFile.files || !selfieFile.files.length) && selfieFile.getAttribute('data-has-existing') !== '1') {
+      missing.push('Selfie with ID');
+    }
+    if ((!addrFile.files || !addrFile.files.length) && addrFile.getAttribute('data-has-existing') !== '1') {
+      missing.push('Proof of Address');
+    }
+
+    if (missing.length) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete all required KYC fields before submitting: ' + missing.join(', ') + '.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+</script>
+{% endblock %}

@@ -1,0 +1,598 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Profile &amp; Support{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] lg:max-w-5xl mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/80">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="w-11 h-11 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0 overflow-hidden">
+        {% if user.passport_photo %}
+        <img src="{{ user.passport_photo.url }}" alt="{{ user.full_name }}" class="w-full h-full object-cover">
+        {% else %}
+        <span class="font-title text-title-md">{{ user.initials }}</span>
+        {% endif %}
+      </div>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <div class="flex items-center gap-gutter-sm flex-wrap">
+          <h1 class="font-headline text-title-md text-light-on-surface truncate">{{ user.full_name|default:user.username }}</h1>
+          <span role="status" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full {% if user.is_kyc_verified %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">{% if user.is_kyc_verified %}verified{% else %}schedule{% endif %}</span>
+            <span class="font-label text-label-sm">{{ user.get_kyc_status_display }}</span>
+          </span>
+        </div>
+        <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-gutter-sm shrink-0">
+      {% include "partials/theme_btn.html" %}
+      <a href="{% url 'investments:dashboard' %}" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-dark-brown hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+        <span>Home</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="px-gutter-lg py-gutter-lg flex-1 flex flex-col gap-gutter-lg">
+
+    {% if user.is_transaction_locked %}
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container border border-red-400/50 text-red-700 dark:text-red-300 font-body text-body-sm flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[18px] shrink-0">lock_clock</span>
+      <span>Password recently changed. Transactions are locked for 4 hours until {{ user.transaction_locked_until|date:"M d, H:i" }}.</span>
+    </div>
+    {% endif %}
+
+    {% if messages %}
+    <div class="flex flex-col gap-gutter-xs">
+      {% for message in messages %}
+      <div role="status" class="rounded-lg p-gutter-md flex items-center justify-between gap-gutter-sm {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400 font-semibold{% elif 'warning' in message.tags %}bg-light-warning-container text-light-on-warning-container{% else %}bg-light-success-container text-light-on-success-container{% endif %} font-body text-body-sm">
+        <span>{{ message }}</span>
+        <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss"><span class="material-symbols-outlined text-[16px]">close</span></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- LEFT COLUMN: Profile, Security, Permissions -->
+      <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+        <!-- Registered Identity (Locked Name & Passport) -->
+        <section aria-label="Registered identity" class="bg-light-surface-container-lowest rounded-lg p-gutter-lg border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-md text-light-on-surface">Registered Identity</h2>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
+              <span class="material-symbols-outlined text-[13px]">lock</span>
+              <span>Locked</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-16 h-16 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center overflow-hidden shrink-0">
+              {% if user.passport_photo %}
+              <img src="{{ user.passport_photo.url }}" alt="Registered Passport" class="w-full h-full object-cover">
+              {% else %}
+              <span class="material-symbols-outlined text-[28px] text-light-on-surface-variant">person</span>
+              {% endif %}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="font-title text-title-md text-light-on-surface truncate">{{ user.full_name }}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant truncate">{{ user.email }} • {{ user.phone_number|default:"No phone" }}</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Full Name and Passport photo cannot be edited after registration.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Linked Withdrawal Bank & Editable Details (Email confirmation required) -->
+        <section aria-label="Linked bank and details" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-md text-light-on-surface">Account &amp; Bank Details</h2>
+            <button type="button" onclick="document.getElementById('detail-edit-form').classList.toggle('hidden')" class="font-label text-label-md text-dark-brown hover:underline">Edit Details</button>
+          </div>
+
+          <article class="bg-dark-brown text-on-dark-brown rounded-2xl p-gutter-lg shadow-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-primary-container">{{ user.bank_name|default:"No Bank Linked" }}</span>
+              <span class="material-symbols-outlined text-[20px] text-gold" aria-hidden="true">account_balance</span>
+            </div>
+            <p class="font-mono text-headline-md text-on-dark-brown tabular-nums">{{ user.account_number|default:"0000000000" }}</p>
+            <div class="flex items-center justify-between pt-gutter-sm border-t border-light-primary-container">
+              <span class="font-label text-label-md text-on-dark-brown">{{ user.account_name|default:user.full_name|upper }}</span>
+              <span class="font-body text-body-sm text-gold">Email-confirmed updates</span>
+            </div>
+          </article>
+
+          {% if pending_detail_change %}
+          <form method="post" action="{% url 'accounts:profile' %}" class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md border border-gold/40 flex flex-col gap-gutter-sm">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="confirm_detail_change">
+            <p class="font-label text-label-md">Confirm Pending Detail Change</p>
+            <p class="font-body text-body-sm">Enter the 6-digit confirmation code sent to <strong>{{ user.email }}</strong>.</p>
+            <div class="flex gap-gutter-sm">
+              <input type="text" name="code" maxlength="6" required placeholder="6-digit code" class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-xs font-mono text-mono-md">
+              <button type="submit" class="px-gutter-md py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md">Confirm</button>
+            </div>
+          </form>
+          {% endif %}
+
+          <form id="detail-edit-form" method="post" action="{% url 'accounts:profile' %}" onsubmit="return window.validateProfileDetailsForm(event)" class="hidden bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant flex flex-col gap-gutter-sm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="request_detail_change">
+            <p class="font-body text-body-sm text-light-on-surface-variant">All fields are required. Saving sends a confirmation code to your email.</p>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <input id="prof-bank" type="text" name="bank_name" required value="{{ user.bank_name }}" placeholder="Bank Name" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md">
+              <input id="prof-acct" type="text" name="account_number" required maxlength="10" value="{{ user.account_number }}" placeholder="Account No (10 digits)" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md">
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <input id="prof-phone" type="tel" name="phone_number" required value="{{ user.phone_number }}" placeholder="Phone Number" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md">
+              <input id="prof-email" type="email" name="email" required value="{{ user.email }}" placeholder="Email Address" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md">
+            </div>
+            <p id="prof-detail-err" class="hidden text-red-600 dark:text-red-400 font-label text-label-sm"></p>
+            <button type="submit" class="bg-dark-brown text-on-dark-brown font-label text-label-md py-gutter-sm rounded-md hover:bg-brown-hover">Send Confirmation Email</button>
+          </form>
+        </section>
+
+        <!-- Wallet Addresses with visibility option -->
+        <details class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm overflow-hidden">
+          <summary class="p-gutter-md flex items-center justify-between cursor-pointer select-none">
+            <span class="font-headline text-title-md text-light-on-surface">Wallet Addresses ({{ wallets|length }})</span>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" onclick="event.preventDefault(); window.toggleProfileAddrVis();" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-light-surface-container-low text-dark-brown font-label text-label-sm">
+                <span id="prof-addr-eye" class="material-symbols-outlined text-[15px]">visibility</span>
+                <span id="prof-addr-lbl">Hide</span>
+              </button>
+              <span class="material-symbols-outlined text-[20px] text-dark-brown details-chevron transition-transform">expand_more</span>
+            </div>
+          </summary>
+          <div class="divide-y divide-light-outline-variant border-t border-light-outline-variant">
+            {% for wallet in wallets %}
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-label-lg text-light-on-surface">{{ wallet.asset }}</span>
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">{{ wallet.network }}</span>
+                </div>
+                <p class="prof-wallet-addr font-mono text-body-sm text-dark-brown break-all mt-0.5" data-address="{{ wallet.address }}">{{ wallet.address }}</p>
+              </div>
+              <button type="button" onclick="window.copyWallet('{{ wallet.address }}', 'copied-{{ wallet.asset }}')" class="px-gutter-md py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-sm shrink-0">
+                <span id="copied-{{ wallet.asset }}">Copy</span>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+
+        <!-- Security & Device Permissions -->
+        <section aria-label="Security and permissions" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-lg">
+          <h2 class="font-headline text-title-md text-light-on-surface">Security &amp; Permissions</h2>
+
+          <!-- Fingerprint Lock + Camera + Contacts -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <button type="button" onclick="window.toggleBiometricLock()" class="p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low flex flex-col items-start gap-1 text-left hover:border-dark-brown">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[20px] text-dark-brown">fingerprint</span>
+                <span id="bio-status-badge" class="font-label text-label-sm px-2 py-0.5 rounded-full {% if user.biometric_lock_enabled %}bg-light-success-container text-light-on-success-container{% else %}bg-light-surface-container text-light-on-surface-variant{% endif %}">
+                  {% if user.biometric_lock_enabled %}On{% else %}Off{% endif %}
+                </span>
+              </div>
+              <span class="font-title text-label-md text-light-on-surface">Fingerprint Lock</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">App lock security</span>
+            </button>
+
+            <button type="button" onclick="window.requestCameraPermission()" class="p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low flex flex-col items-start gap-1 text-left hover:border-dark-brown">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[20px] text-dark-brown">photo_camera</span>
+                <span id="cam-status-badge" class="font-label text-label-sm px-2 py-0.5 rounded-full {% if user.camera_permission_granted %}bg-light-success-container text-light-on-success-container{% else %}bg-light-surface-container text-light-on-surface-variant{% endif %}">
+                  {% if user.camera_permission_granted %}Allowed{% else %}Ask{% endif %}
+                </span>
+              </div>
+              <span class="font-title text-label-md text-light-on-surface">Camera Access</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">KYC selfie capture</span>
+            </button>
+
+            <button type="button" onclick="window.requestContactsPermission()" class="p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low flex flex-col items-start gap-1 text-left hover:border-dark-brown">
+              <div class="flex items-center justify-between w-full">
+                <span class="material-symbols-outlined text-[20px] text-dark-brown">contacts</span>
+                <span id="contacts-status-badge" class="font-label text-label-sm px-2 py-0.5 rounded-full {% if user.contacts_permission_granted %}bg-light-success-container text-light-on-success-container{% else %}bg-light-surface-container text-light-on-surface-variant{% endif %}">
+                  {% if user.contacts_permission_granted %}Allowed{% else %}Ask{% endif %}
+                </span>
+              </div>
+              <span class="font-title text-label-md text-light-on-surface">Contacts Access</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Quick recipient pick</span>
+            </button>
+          </div>
+          <p id="perm-feedback" class="hidden font-body text-body-sm text-dark-brown"></p>
+
+          <!-- Transaction PIN Form -->
+          <form method="post" action="{% url 'accounts:profile' %}" onsubmit="return window.validatePinForm(event)" class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_pin">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-label-lg text-light-on-surface">Transaction PIN</h3>
+              <span class="font-label text-label-sm {% if user.has_transaction_pin %}text-light-success{% else %}text-red-600 dark:text-red-400{% endif %}">
+                {% if user.has_transaction_pin %}Configured{% else %}Not Set{% endif %}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <input id="pin-cur-pw" type="password" name="current_password" required placeholder="Account Password" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+              <input id="pin-new" type="password" name="new_pin" inputmode="numeric" maxlength="6" required placeholder="New PIN (4-6 digits)" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-body-sm">
+              <input id="pin-confirm" type="password" name="confirm_pin" inputmode="numeric" maxlength="6" required placeholder="Confirm PIN" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-body-sm">
+            </div>
+            <p id="pin-form-err" class="hidden text-red-600 dark:text-red-400 font-label text-label-sm"></p>
+            <button type="submit" class="w-fit px-gutter-lg py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover">Save Transaction PIN</button>
+          </form>
+
+          <!-- 2-Factor Authentication Form -->
+          <form method="post" action="{% url 'accounts:profile' %}" onsubmit="return window.validate2faForm(event)" class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_2fa">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-label-lg text-light-on-surface">2-Factor Authentication (2FA)</h3>
+              <span class="font-label text-label-sm {% if user.two_factor_enabled %}text-light-success{% else %}text-light-on-surface-variant{% endif %}">
+                {% if user.two_factor_enabled %}Enabled ({{ user.get_two_factor_method_display }}){% else %}Disabled{% endif %}
+              </span>
+            </div>
+            {% if user.totp_secret %}
+            <p class="font-mono text-body-sm text-light-on-surface-variant bg-light-surface-container-low rounded px-gutter-sm py-1">
+              Authenticator TOTP Secret: <strong class="text-dark-brown select-all">{{ user.totp_secret }}</strong>
+            </p>
+            {% endif %}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <select name="two_factor_method" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm">
+                <option value="email" {% if user.two_factor_method == 'email' %}selected{% endif %}>Email 6-Digit Code</option>
+                <option value="totp" {% if user.two_factor_method == 'totp' %}selected{% endif %}>Authenticator App (TOTP)</option>
+              </select>
+              <select name="enable_2fa" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm">
+                <option value="1" {% if user.two_factor_enabled %}selected{% endif %}>Enable 2FA</option>
+                <option value="0" {% if not user.two_factor_enabled %}selected{% endif %}>Disable 2FA</option>
+              </select>
+              <input id="tfa-cur-pw" type="password" name="current_password" required placeholder="Account Password" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+            </div>
+            <p id="tfa-form-err" class="hidden text-red-600 dark:text-red-400 font-label text-label-sm"></p>
+            <button type="submit" class="w-fit px-gutter-lg py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover">Update 2FA Settings</button>
+          </form>
+
+          <!-- Change Password (4-Hour Lock) -->
+          <form method="post" action="{% url 'accounts:profile' %}" onsubmit="return window.validatePwForm(event)" class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_password">
+            <h3 class="font-title text-label-lg text-light-on-surface">Change Password</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Changing your password temporarily locks all transactions for 4 hours.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <input id="pw-current" type="password" name="current_password" required placeholder="Current Password" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+              <input id="pw-new" type="password" name="new_password" required minlength="8" placeholder="New Password (8+)" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+              <input id="pw-confirm" type="password" name="confirm_password" required minlength="8" placeholder="Confirm Password" class="rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+            </div>
+            <p id="pw-form-err" class="hidden text-red-600 dark:text-red-400 font-label text-label-sm"></p>
+            <button type="submit" class="w-fit px-gutter-lg py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover">Change Password</button>
+          </form>
+        </section>
+
+        <!-- Account Links -->
+        <section aria-label="Account navigation" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm divide-y divide-light-outline-variant">
+          <a href="{% url 'accounts:kyc' %}" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-dark-brown" aria-hidden="true">badge</span>
+              <span class="font-title text-label-lg text-light-on-surface">KYC Verification • {{ user.get_kyc_status_display }}</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+
+          {% if user.is_operations_staff %}
+          <a href="{% url 'payouts:manage' %}" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-dark-brown" aria-hidden="true">admin_panel_settings</span>
+              <span class="font-title text-label-lg text-light-on-surface">Admin Desk</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          {% endif %}
+
+          <a href="{% url 'accounts:logout' %}" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-red-600 dark:text-red-400" aria-hidden="true">logout</span>
+              <span class="font-title text-label-lg text-red-600 dark:text-red-400">Sign Out</span>
+            </div>
+          </a>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: DeThri Support Chat Bot (Visible to Admin) -->
+      <aside aria-label="Support chat bot" class="lg:col-span-5 bg-light-surface-container-lowest rounded-2xl border border-light-outline-variant shadow-sm flex flex-col overflow-hidden sticky top-4">
+        <div class="bg-dark-brown text-on-dark-brown p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">support_agent</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-title-md text-on-dark-brown">DeThri Inquiry Bot</h2>
+              <p class="font-body text-body-sm text-light-on-primary-container">Project info &amp; live admin support</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-gold font-label text-label-sm">Online</span>
+        </div>
+
+        <div id="support-chat-log" class="p-gutter-md flex flex-col gap-gutter-sm max-h-[380px] overflow-y-auto bg-light-surface-container-low/40">
+          {% for msg in chat_messages %}
+          <div class="flex flex-col {% if msg.sender_type == 'user' %}items-end{% else %}items-start{% endif %}">
+            <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
+              {% if msg.sender_type == 'user' %}You{% elif msg.sender_type == 'admin' %}Admin Support{% else %}DeThri Bot{% endif %}
+            </span>
+            <div class="max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line {% if msg.sender_type == 'user' %}bg-dark-brown text-on-dark-brown{% elif msg.sender_type == 'admin' %}bg-gold text-on-gold{% else %}bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface{% endif %}">{{ msg.message }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Quick Inquiry Chips -->
+        <div class="px-gutter-md py-gutter-xs border-t border-light-outline-variant flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" onclick="window.askSupportBot('What are the savings plan rates?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Plans &amp; Rates</button>
+          <button type="button" onclick="window.askSupportBot('What is the minimum investment in Naira and Dollar?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Min Invest</button>
+          <button type="button" onclick="window.askSupportBot('Tell me about crypto wallets and fees')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Crypto Info</button>
+          <button type="button" onclick="window.askSupportBot('How does KYC and 4 hour password lock work?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">KYC &amp; Security</button>
+        </div>
+
+        <form id="support-chat-form" method="post" action="{% url 'accounts:support_chat' %}" onsubmit="return window.sendSupportChat(event)" class="p-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm">
+          {% csrf_token %}
+          <input id="support-chat-input" type="text" name="message" required placeholder="Ask about plans, crypto, KYC..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+          <button type="submit" class="px-gutter-md py-gutter-sm rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover shrink-0">Send</button>
+        </form>
+      </aside>
+
+    </div>
+  </main>
+
+  <div class="pb-[76px]">
+    {% include "partials/footer.html" %}
+  </div>
+
+  {% include "partials/bottom_nav.html" with active_tab="profile" %}
+
+</div>
+
+<script>
+  window.profAddrVisible = true;
+  window.biometricEnabled = {{ user.biometric_lock_enabled|yesno:"true,false" }};
+
+  window.getCsrf = function () {
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  };
+
+  window.copyWallet = function (addr, labelId) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(addr).catch(function () {});
+    }
+    var el = document.getElementById(labelId);
+    if (!el) return;
+    el.textContent = 'Copied!';
+    setTimeout(function () { el.textContent = 'Copy'; }, 2000);
+  };
+
+  window.toggleProfileAddrVis = function () {
+    window.profAddrVisible = !window.profAddrVisible;
+    document.querySelectorAll('.prof-wallet-addr').forEach(function (el) {
+      el.textContent = window.profAddrVisible ? el.getAttribute('data-address') : '••••••••••••••••••••••••';
+    });
+    document.getElementById('prof-addr-eye').textContent = window.profAddrVisible ? 'visibility' : 'visibility_off';
+    document.getElementById('prof-addr-lbl').textContent = window.profAddrVisible ? 'Hide' : 'Show';
+  };
+
+  window.toggleBiometricLock = async function () {
+    var fb = document.getElementById('perm-feedback');
+    var badge = document.getElementById('bio-status-badge');
+    var nextState = !window.biometricEnabled;
+    var credId = '';
+
+    if (nextState && window.PublicKeyCredential && navigator.credentials) {
+      try {
+        var challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        var uid = new TextEncoder().encode('{{ user.reg_no|escapejs }}');
+        var cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: challenge,
+            rp: { name: 'DeThri' },
+            user: { id: uid, name: '{{ user.email|escapejs }}', displayName: '{{ user.full_name|escapejs }}' },
+            pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 60000
+          }
+        });
+        if (cred && cred.rawId) {
+          credId = btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+      } catch (e) {}
+    }
+
+    var res = await fetch('{% url "accounts:security_state" %}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf() },
+      body: JSON.stringify({ biometric_lock_enabled: nextState, biometric_credential_id: credId })
+    });
+    var data = await res.json();
+    window.biometricEnabled = !!data.biometric_lock_enabled;
+    badge.textContent = window.biometricEnabled ? 'On' : 'Off';
+    fb.textContent = window.biometricEnabled ? 'Fingerprint app lock enabled.' : 'Fingerprint app lock disabled.';
+    fb.classList.remove('hidden');
+  };
+
+  window.requestCameraPermission = async function () {
+    var fb = document.getElementById('perm-feedback');
+    var badge = document.getElementById('cam-status-badge');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      fb.textContent = 'Camera API is unavailable in this browser.';
+      fb.classList.remove('hidden');
+      return;
+    }
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      await fetch('{% url "accounts:security_state" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf() },
+        body: JSON.stringify({ camera_permission_granted: true })
+      });
+      badge.textContent = 'Allowed';
+      fb.textContent = 'Camera permission granted.';
+      fb.classList.remove('hidden');
+    } catch (e) {
+      fb.textContent = 'Camera permission denied by browser.';
+      fb.classList.remove('hidden');
+    }
+  };
+
+  window.requestContactsPermission = async function () {
+    var fb = document.getElementById('perm-feedback');
+    var badge = document.getElementById('contacts-status-badge');
+    try {
+      if (navigator.contacts && navigator.contacts.select) {
+        await navigator.contacts.select(['name', 'tel'], { multiple: false });
+      }
+      await fetch('{% url "accounts:security_state" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf() },
+        body: JSON.stringify({ contacts_permission_granted: true })
+      });
+      badge.textContent = 'Allowed';
+      fb.textContent = 'Contacts access permission granted.';
+      fb.classList.remove('hidden');
+    } catch (e) {
+      fb.textContent = 'Contacts selection cancelled or unavailable on this device.';
+      fb.classList.remove('hidden');
+    }
+  };
+
+  window.validateProfileDetailsForm = function (ev) {
+    var bank = (document.getElementById('prof-bank').value || '').trim();
+    var acct = (document.getElementById('prof-acct').value || '').trim();
+    var phone = (document.getElementById('prof-phone').value || '').trim();
+    var email = (document.getElementById('prof-email').value || '').trim();
+    var err = document.getElementById('prof-detail-err');
+    if (!bank || !acct || !phone || !email) {
+      ev.preventDefault();
+      err.textContent = 'Please complete all account detail fields before submitting.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    if (!/^\d{10}$/.test(acct)) {
+      ev.preventDefault();
+      err.textContent = 'Account number must be exactly 10 digits.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    err.classList.add('hidden');
+    return true;
+  };
+
+  window.validatePinForm = function (ev) {
+    var pw = document.getElementById('pin-cur-pw').value || '';
+    var p1 = (document.getElementById('pin-new').value || '').trim();
+    var p2 = (document.getElementById('pin-confirm').value || '').trim();
+    var err = document.getElementById('pin-form-err');
+    if (!pw || !p1 || !p2) {
+      ev.preventDefault();
+      err.textContent = 'Complete all Transaction PIN fields before submitting.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    if (!/^\d{4,6}$/.test(p1) || p1 !== p2) {
+      ev.preventDefault();
+      err.textContent = 'PIN must be 4-6 digits and match confirmation.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    err.classList.add('hidden');
+    return true;
+  };
+
+  window.validate2faForm = function (ev) {
+    var pw = document.getElementById('tfa-cur-pw').value || '';
+    var err = document.getElementById('tfa-form-err');
+    if (!pw) {
+      ev.preventDefault();
+      err.textContent = 'Enter your account password to update 2FA settings.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    err.classList.add('hidden');
+    return true;
+  };
+
+  window.validatePwForm = function (ev) {
+    var cur = document.getElementById('pw-current').value || '';
+    var p1 = document.getElementById('pw-new').value || '';
+    var p2 = document.getElementById('pw-confirm').value || '';
+    var err = document.getElementById('pw-form-err');
+    if (!cur || !p1 || !p2) {
+      ev.preventDefault();
+      err.textContent = 'Please complete all password fields before submitting.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    if (p1.length < 8 || p1 !== p2) {
+      ev.preventDefault();
+      err.textContent = 'New password must be at least 8 characters and match confirmation.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    err.classList.add('hidden');
+    return true;
+  };
+
+  window.appendChatBubble = function (senderType, text) {
+    var log = document.getElementById('support-chat-log');
+    if (!log) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'flex flex-col ' + (senderType === 'user' ? 'items-end' : 'items-start');
+    var label = document.createElement('span');
+    label.className = 'font-label text-label-sm text-light-on-surface-variant mb-0.5';
+    label.textContent = senderType === 'user' ? 'You' : (senderType === 'admin' ? 'Admin Support' : 'DeThri Bot');
+    var bubble = document.createElement('div');
+    bubble.className = 'max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line ' +
+      (senderType === 'user'
+        ? 'bg-dark-brown text-on-dark-brown'
+        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface');
+    bubble.textContent = text;
+    wrap.appendChild(label);
+    wrap.appendChild(bubble);
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+  };
+
+  window.askSupportBot = function (question) {
+    var inp = document.getElementById('support-chat-input');
+    if (!inp) return;
+    inp.value = question;
+    window.sendSupportChat({ preventDefault: function () {} });
+  };
+
+  window.sendSupportChat = async function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var inp = document.getElementById('support-chat-input');
+    var msg = (inp.value || '').trim();
+    if (!msg) return false;
+    inp.value = '';
+    try {
+      var res = await fetch('{% url "accounts:support_chat" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ message: msg })
+      });
+      var data = await res.json();
+      if (data.ok && data.messages) {
+        data.messages.forEach(function (m) {
+          window.appendChatBubble(m.sender_type, m.message);
+        });
+      }
+    } catch (e) {}
+    return false;
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var log = document.getElementById('support-chat-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  });
+</script>
+{% endblock %}

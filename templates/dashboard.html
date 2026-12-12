@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}DeThri — Total Investments{% endblock %}
+
+{% block body %}
+<div class="min-h-screen w-full max-w-[480px] lg:max-w-5xl mx-auto bg-light-surface relative flex flex-col">
+
+  <!-- Header -->
+  <header class="px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/80 bg-light-surface sticky top-0 z-30">
+    <div class="flex items-center gap-gutter-md min-w-0">
+      <div class="w-10 h-10 rounded-full bg-dark-brown text-on-dark-brown flex items-center justify-center shrink-0 overflow-hidden">
+        {% if user.passport_photo %}
+        <img src="{{ user.passport_photo.url }}" alt="{{ user.full_name }}" class="w-full h-full object-cover">
+        {% else %}
+        <span class="font-title text-title-md">{{ user.initials }}</span>
+        {% endif %}
+      </div>
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <div class="flex items-center gap-gutter-sm flex-wrap">
+          <h1 class="font-headline text-title-md text-light-on-surface truncate">{{ user.full_name|default:user.username }}</h1>
+          {% if user.is_kyc_verified %}
+          <span role="status" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-success-container text-light-on-success-container">
+            <span class="material-symbols-outlined text-[13px]" aria-hidden="true" style="font-variation-settings: 'FILL' 1;">verified</span>
+            <span class="font-label text-label-sm">Verified</span>
+          </span>
+          {% else %}
+          <a href="{% url 'accounts:kyc' %}" role="status" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container hover:opacity-90">
+            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+            <span class="font-label text-label-sm">{{ user.get_kyc_status_display }}</span>
+          </a>
+          {% endif %}
+        </div>
+        <button id="copy-reg-btn" type="button" onclick="window.copyText('{{ user.reg_no }}', 'copy-feedback')" class="inline-flex items-center gap-1 text-light-on-surface-variant hover:text-dark-brown rounded-sm w-fit">
+          <span class="font-mono text-mono-md text-dark-brown">{{ user.reg_no }}</span>
+          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">content_copy</span>
+          <span id="copy-feedback" class="font-body text-body-sm text-light-success hidden">Copied</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-gutter-sm shrink-0">
+      {% include "partials/theme_btn.html" %}
+      {% if user.is_operations_staff %}
+      <a href="{% url 'payouts:manage' %}" class="hidden sm:inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full bg-gold-tint text-on-gold-tint font-label text-label-md hover:opacity-90">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">admin_panel_settings</span>
+        <span>Admin</span>
+      </a>
+      {% endif %}
+      <a href="{% url 'investments:history' %}" aria-label="History" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low shrink-0">
+        <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+        {% if processing_deposits > 0 %}
+        <span role="status" aria-label="Activity" class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-gold"></span>
+        {% endif %}
+      </a>
+    </div>
+  </header>
+
+  {% if user.is_transaction_locked %}
+  <div class="px-gutter-lg pt-gutter-md">
+    <div role="alert" class="rounded-lg p-gutter-md bg-light-error-container border border-red-400/50 text-red-700 dark:text-red-300 font-body text-body-sm flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[18px] shrink-0">lock_clock</span>
+      <span>Security lock active: Password changed recently. Transactions are disabled for 4 hours until {{ user.transaction_locked_until|date:"M d, H:i" }}.</span>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if messages %}
+  <div class="px-gutter-lg pt-gutter-md flex flex-col gap-gutter-xs">
+    {% for message in messages %}
+    <div role="status" class="px-gutter-md py-gutter-sm rounded-lg flex items-center justify-between gap-gutter-sm {% if 'error' in message.tags %}bg-light-error-container text-red-600 dark:text-red-400 font-semibold{% elif 'warning' in message.tags %}bg-light-warning-container text-light-on-warning-container{% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+      <span class="font-body text-body-sm">{{ message }}</span>
+      <button type="button" onclick="this.parentElement.remove()" aria-label="Dismiss" class="opacity-70 hover:opacity-100">
+        <span class="material-symbols-outlined text-[16px]">close</span>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="px-gutter-lg py-gutter-lg flex-1 flex flex-col gap-gutter-lg">
+
+    <!-- Total Investment Balance Card -->
+    <section aria-label="Investment balance summary">
+      <article class="bg-dark-brown text-on-dark-brown rounded-2xl p-gutter-xl shadow-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-body text-body-md text-light-on-primary-container">Total Investment Balance</span>
+            <button id="toggle-balance-btn" type="button" onclick="window.toggleBalanceVisibility()" aria-label="Toggle balance" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary-container hover:text-on-dark-brown">
+              <span id="eye-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+          <a href="{% url 'crypto:wallet' %}" class="inline-flex items-center gap-1 rounded-full bg-light-primary-container border border-gold/30 text-gold font-label text-label-sm py-1 px-3 hover:opacity-90">
+            <span class="material-symbols-outlined text-[14px]">currency_bitcoin</span>
+            <span>Crypto Wallet →</span>
+          </a>
+        </div>
+
+        <div>
+          <p id="hero-balance-value"
+             data-raw="₦{{ investment_balance|floatformat:2 }}"
+             class="font-display text-display-lg-mobile text-on-dark-brown tabular-nums">₦{{ investment_balance|floatformat:2 }}</p>
+          <p class="font-body text-body-sm text-light-on-primary-container mt-0.5">Min investment: ₦{{ min_invest_ngn|floatformat:0 }} (${{ min_invest_usd }} USD equivalent)</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-primary-container">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-body text-body-sm text-light-on-primary-container">Principal</span>
+            <span id="stat-invest" class="balance-num font-title text-title-md text-on-dark-brown tabular-nums" data-raw="₦{{ total_saved|floatformat:2 }}">₦{{ total_saved|floatformat:2 }}</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-body text-body-sm text-light-on-primary-container">Interest</span>
+            <span id="stat-interest" class="balance-num font-title text-title-md text-gold tabular-nums" data-raw="+₦{{ total_interest|floatformat:2 }}">+₦{{ total_interest|floatformat:2 }}</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-body text-body-sm text-light-on-primary-container">Processing</span>
+            <span id="stat-processing" class="balance-num font-title text-title-md text-on-dark-brown tabular-nums" data-raw="₦{{ processing_deposits|floatformat:2 }}">₦{{ processing_deposits|floatformat:2 }}</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Quick Actions (Investment focused) -->
+    <section aria-label="Quick actions">
+      <div class="grid grid-cols-4 gap-gutter-sm">
+        <button type="button" onclick="window.openModal('modal-invest-fund')" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
+          <span class="w-9 h-9 rounded-full bg-light-success-container text-light-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
+          </span>
+          <span class="font-label text-label-md text-light-on-surface">Invest</span>
+        </button>
+
+        <button type="button" onclick="window.openModal('modal-withdraw')" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
+          <span class="w-9 h-9 rounded-full bg-light-surface-container-low text-dark-brown flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
+          </span>
+          <span class="font-label text-label-md text-light-on-surface">Withdraw</span>
+        </button>
+
+        <a href="{% url 'crypto:wallet' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
+          <span class="w-9 h-9 rounded-full bg-dark-brown text-gold flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_bitcoin</span>
+          </span>
+          <span class="font-label text-label-md text-light-on-surface">Crypto</span>
+        </a>
+
+        <a href="{% url 'plans:list' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
+          <span class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_chart</span>
+          </span>
+          <span class="font-label text-label-md text-light-on-surface">Plans</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+
+      <!-- Account Transfers -->
+      <section aria-label="Investment account transfers" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-light-on-surface">Transfers</h2>
+          <button type="button" onclick="window.openModal('modal-invest-fund')" class="font-label text-label-md text-dark-brown hover:underline">+ Transfer</button>
+        </div>
+
+        <div class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm divide-y divide-light-outline-variant">
+          {% for tr in recent_transfers %}
+          {% if forloop.counter <= 2 %}
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 {% if tr.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{% if tr.status == 'complete' %}check_circle{% else %}schedule{% endif %}</span>
+              </div>
+              <div class="min-w-0">
+                <p class="font-title text-label-lg text-light-on-surface truncate">{{ tr.investment.title|default:"Transfer" }}</p>
+                <p class="font-mono text-body-sm text-light-on-surface-variant truncate">{{ tr.reference }}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+              <span class="font-label text-label-lg tabular-nums {% if tr.transfer_type == 'deposit' %}text-light-on-surface{% else %}text-light-error{% endif %}">
+                {% if tr.transfer_type == 'deposit' %}+{% else %}-{% endif %}₦{{ tr.amount|floatformat:2 }}
+              </span>
+              <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if tr.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+                {{ tr.get_status_display }}
+              </span>
+            </div>
+          </div>
+          {% endif %}
+          {% empty %}
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <p class="font-body text-body-sm text-light-on-surface-variant">No transfers yet.</p>
+            <button type="button" onclick="window.openModal('modal-invest-fund')" class="px-gutter-md py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md shrink-0">Fund</button>
+          </div>
+          {% endfor %}
+
+          {% if recent_transfers|length > 2 %}
+          <div id="dash-more-transfers" class="hidden divide-y divide-light-outline-variant">
+            {% for tr in recent_transfers %}
+            {% if forloop.counter > 2 %}
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 {% if tr.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{% if tr.status == 'complete' %}check_circle{% else %}schedule{% endif %}</span>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-title text-label-lg text-light-on-surface truncate">{{ tr.investment.title|default:"Transfer" }}</p>
+                  <p class="font-mono text-body-sm text-light-on-surface-variant truncate">{{ tr.reference }}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+                <span class="font-label text-label-lg tabular-nums {% if tr.transfer_type == 'deposit' %}text-light-on-surface{% else %}text-light-error{% endif %}">
+                  {% if tr.transfer_type == 'deposit' %}+{% else %}-{% endif %}₦{{ tr.amount|floatformat:2 }}
+                </span>
+                <span class="px-2 py-0.5 rounded-full font-label text-label-sm {% if tr.status == 'complete' %}bg-light-success-container text-light-on-success-container{% else %}bg-light-warning-container text-light-on-warning-container{% endif %}">
+                  {{ tr.get_status_display }}
+                </span>
+              </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          <button type="button"
+                  onclick="window.toggleDropdown('dash-more-transfers', this)"
+                  aria-expanded="false"
+                  data-open-label="Show less"
+                  data-closed-label="More transfers ({{ recent_transfers|length|add:'-2' }})"
+                  class="w-full px-gutter-md py-gutter-sm flex items-center justify-center gap-1 text-dark-brown font-label text-label-md hover:bg-light-surface-container-low">
+            <span class="dropdown-label">More transfers ({{ recent_transfers|length|add:'-2' }})</span>
+            <span class="material-symbols-outlined text-[18px] dropdown-chevron transition-transform">expand_more</span>
+          </button>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- My Investment Plans -->
+      <section aria-label="My investment plans" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-light-on-surface">My Plans</h2>
+          <a href="{% url 'plans:list' %}" class="font-label text-label-md text-dark-brown hover:underline">All plans</a>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          {% for inv in investments %}
+          {% if forloop.counter <= 2 %}
+          <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="min-w-0">
+                <h3 class="font-title text-label-lg text-light-on-surface truncate">{{ inv.title }}</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">{{ inv.plan.name }} • {{ inv.rate_snapshot }}%</p>
+              </div>
+              <span class="font-label text-label-sm px-2 py-0.5 rounded-full shrink-0 {% if inv.status == 'processing' %}bg-light-warning-container text-light-on-warning-container{% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+                {{ inv.get_status_display }}
+              </span>
+            </header>
+            <div class="w-full h-1.5 bg-light-surface-container rounded-full overflow-hidden">
+              <div class="h-full bg-dark-brown rounded-full" style="width: {{ inv.progress_percent }}%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-body-sm">
+              <span class="font-label text-light-on-surface tabular-nums">₦{{ inv.principal|floatformat:2 }}</span>
+              <span class="text-light-on-surface-variant tabular-nums">+₦{{ inv.daily_interest|floatformat:2 }}/d • {{ inv.maturity_date|date:"M d" }}</span>
+            </div>
+          </article>
+          {% endif %}
+          {% empty %}
+          <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex items-center justify-between gap-gutter-md">
+            <p class="font-body text-body-sm text-light-on-surface-variant">No active plans yet.</p>
+            <a href="{% url 'investments:create_plan' %}" class="px-gutter-md py-gutter-xs rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md shrink-0">Create Plan</a>
+          </article>
+          {% endfor %}
+
+          {% if investments|length > 2 %}
+          <div id="dash-more-plans" class="hidden">
+            <div class="flex flex-col gap-gutter-sm">
+            {% for inv in investments %}
+            {% if forloop.counter > 2 %}
+            <article class="bg-light-surface-container-lowest rounded-lg p-gutter-md border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="min-w-0">
+                  <h3 class="font-title text-label-lg text-light-on-surface truncate">{{ inv.title }}</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">{{ inv.plan.name }} • {{ inv.rate_snapshot }}%</p>
+                </div>
+                <span class="font-label text-label-sm px-2 py-0.5 rounded-full shrink-0 {% if inv.status == 'processing' %}bg-light-warning-container text-light-on-warning-container{% else %}bg-light-success-container text-light-on-success-container{% endif %}">
+                  {{ inv.get_status_display }}
+                </span>
+              </header>
+              <div class="w-full h-1.5 bg-light-surface-container rounded-full overflow-hidden">
+                <div class="h-full bg-dark-brown rounded-full" style="width: {{ inv.progress_percent }}%;"></div>
+              </div>
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="font-label text-light-on-surface tabular-nums">₦{{ inv.principal|floatformat:2 }}</span>
+                <span class="text-light-on-surface-variant tabular-nums">+₦{{ inv.daily_interest|floatformat:2 }}/d • {{ inv.maturity_date|date:"M d" }}</span>
+              </div>
+            </article>
+            {% endif %}
+            {% endfor %}
+            </div>
+          </div>
+          <button type="button"
+                  onclick="window.toggleDropdown('dash-more-plans', this)"
+                  aria-expanded="false"
+                  data-open-label="Show less"
+                  data-closed-label="More plans ({{ investments|length|add:'-2' }})"
+                  class="w-full px-gutter-md py-gutter-sm rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center gap-1 text-dark-brown font-label text-label-md hover:bg-light-surface-container-low">
+            <span class="dropdown-label">More plans ({{ investments|length|add:'-2' }})</span>
+            <span class="material-symbols-outlined text-[18px] dropdown-chevron transition-transform">expand_more</span>
+          </button>
+          {% endif %}
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="pb-[76px]">
+    {% include "partials/footer.html" %}
+  </div>
+
+  {% include "partials/bottom_nav.html" with active_tab="home" %}
+
+</div>
+
+<!-- MODAL: FUND INVESTMENT ACCOUNT -->
+<div id="modal-invest-fund" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="invest-modal-title">
+  <div class="w-full max-w-[480px] bg-light-surface-container-lowest rounded-t-2xl sm:rounded-2xl p-gutter-xl shadow-xl flex flex-col gap-gutter-md max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 id="invest-modal-title" class="font-headline text-title-lg text-light-on-surface">Fund Plan</h3>
+      <button type="button" onclick="window.closeModal('modal-invest-fund')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md text-body-sm font-body">
+      <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
+      Narration: <strong class="font-mono">{{ user.reg_no }}</strong>
+    </div>
+    <form method="post" action="{% url 'investments:fund' %}" onsubmit="return window.validateFundForm(event)" class="flex flex-col gap-gutter-md" novalidate>
+      {% csrf_token %}
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
+          <select id="fund-source-select" name="funding_source" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+            <option value="deposit">Bank Deposit</option>
+            <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Currency</span>
+          <select id="fund-currency-select" name="currency" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+            <option value="NGN">Naira (₦) — Min ₦5,000</option>
+            <option value="USD">Dollar ($) — Min ${{ min_invest_usd }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Plan</span>
+        <select id="fund-plan-select" name="plan_slug" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-dark-brown focus:ring-dark-brown">
+          <option value="regular">Regular (10% • Min ₦5,000)</option>
+          <option value="target">Target (11% • Min ₦5,000)</option>
+          <option value="locked">Locked (15% • Min ₦10,000)</option>
+          <option value="fixed">Fixed (20% • Min ₦50,000)</option>
+          <option value="ajo">Group / Ajo (8% • Min ₦5,000)</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Title</span>
+        <input id="fund-title-input" type="text" name="title" required value="Portfolio Top-Up" placeholder="Portfolio Top-Up" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Amount</span>
+        <input id="fund-amount-input" type="number" name="amount" min="1" step="any" required placeholder="5000" oninput="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Transaction PIN</span>
+        <input id="fund-pin-input" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <p id="fund-error-msg" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Submit Transfer</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: WITHDRAW -->
+<div id="modal-withdraw" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="withdraw-modal-title">
+  <div class="w-full max-w-[480px] bg-light-surface-container-lowest rounded-t-2xl sm:rounded-2xl p-gutter-xl shadow-xl flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between">
+      <h3 id="withdraw-modal-title" class="font-headline text-title-lg text-light-on-surface">Withdraw</h3>
+      <button type="button" onclick="window.closeModal('modal-withdraw')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <p class="font-body text-body-sm text-light-on-surface-variant">
+      <strong>{{ user.bank_name|default:"No bank" }}</strong> • <span class="font-mono">{{ user.account_number|default:"Link in Profile" }}</span><br>
+      Available balance: <strong class="tabular-nums">₦{{ total_principal_available|floatformat:2 }}</strong>
+    </p>
+    <form method="post" action="{% url 'investments:withdraw' %}" onsubmit="return window.validateWithdrawForm(event)" class="flex flex-col gap-gutter-md" novalidate>
+      {% csrf_token %}
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Amount (₦)</span>
+        <input id="withdraw-amount-input" type="number" name="amount" min="1" step="any" required placeholder="10000" oninput="window.checkWithdrawBalance()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md tabular-nums focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Transaction PIN</span>
+        <input id="withdraw-pin-input" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
+      </label>
+      <p id="withdraw-error-msg" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Request Withdrawal</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  window.dethriBalancesVisible = true;
+  window.dethriAvailablePrincipal = parseFloat('{{ total_principal_available|default:"0" }}') || 0;
+  window.dethriMinNgn = parseFloat('{{ min_invest_ngn|default:"5000" }}') || 5000;
+  window.dethriMinUsd = parseFloat('{{ min_invest_usd|default:"3.09" }}') || 3.09;
+  window.dethriNgnPerUsd = parseFloat('{{ ngn_per_usd|default:"1620" }}') || 1620;
+
+  window.toggleBalanceVisibility = function () {
+    window.dethriBalancesVisible = !window.dethriBalancesVisible;
+    var heroEl = document.getElementById('hero-balance-value');
+    var eyeEl = document.getElementById('eye-icon');
+    var nums = document.querySelectorAll('.balance-num');
+
+    if (window.dethriBalancesVisible) {
+      heroEl.textContent = heroEl.getAttribute('data-raw');
+      nums.forEach(function (el) { el.textContent = el.getAttribute('data-raw'); });
+      eyeEl.textContent = 'visibility';
+    } else {
+      heroEl.textContent = '••••••••';
+      nums.forEach(function (el) { el.textContent = '••••••'; });
+      eyeEl.textContent = 'visibility_off';
+    }
+  };
+
+  window.checkFundValidation = function () {
+    var src = document.getElementById('fund-source-select').value;
+    var cur = document.getElementById('fund-currency-select').value;
+    var amt = parseFloat(document.getElementById('fund-amount-input').value);
+    var errEl = document.getElementById('fund-error-msg');
+    if (isNaN(amt)) { errEl.classList.add('hidden'); return true; }
+
+    var ngnAmt = cur === 'USD' ? amt * window.dethriNgnPerUsd : amt;
+    if (cur === 'USD' && amt < window.dethriMinUsd) {
+      errEl.textContent = 'Minimum investment is $' + window.dethriMinUsd.toFixed(2) + ' USD (equivalent of ₦5,000.00).';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (cur === 'NGN' && amt < window.dethriMinNgn) {
+      errEl.textContent = 'Minimum investment is ₦5,000.00 ($' + window.dethriMinUsd.toFixed(2) + ' USD equivalent).';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (src === 'balance' && ngnAmt > window.dethriAvailablePrincipal) {
+      errEl.textContent = 'Insufficient balance. Available investment balance is ₦' + window.dethriAvailablePrincipal.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+
+  window.validateFundForm = function (ev) {
+    var title = (document.getElementById('fund-title-input').value || '').trim();
+    var amt = parseFloat(document.getElementById('fund-amount-input').value);
+    var pin = (document.getElementById('fund-pin-input').value || '').trim();
+    var errEl = document.getElementById('fund-error-msg');
+    if (!title || isNaN(amt) || amt <= 0 || !pin) {
+      ev.preventDefault();
+      errEl.textContent = 'Please complete Title, Amount, and Transaction PIN before submitting.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (!window.checkFundValidation()) {
+      ev.preventDefault();
+      return false;
+    }
+    return true;
+  };
+
+  window.checkWithdrawBalance = function () {
+    var amt = parseFloat(document.getElementById('withdraw-amount-input').value);
+    var errEl = document.getElementById('withdraw-error-msg');
+    if (!isNaN(amt) && amt > window.dethriAvailablePrincipal) {
+      errEl.textContent = 'Insufficient balance. Available investment balance: ₦' + window.dethriAvailablePrincipal.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+
+  window.validateWithdrawForm = function (ev) {
+    var amt = parseFloat(document.getElementById('withdraw-amount-input').value);
+    var pin = (document.getElementById('withdraw-pin-input').value || '').trim();
+    var errEl = document.getElementById('withdraw-error-msg');
+    if (isNaN(amt) || amt <= 0 || !pin) {
+      ev.preventDefault();
+      errEl.textContent = 'Please enter withdrawal amount and Transaction PIN before submitting.';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (!window.checkWithdrawBalance()) {
+      ev.preventDefault();
+      return false;
+    }
+    return true;
+  };
+</script>
+{% endblock %}
