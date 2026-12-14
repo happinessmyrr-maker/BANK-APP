@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -14,6 +14,9 @@ from crypto.services import (
     initiate_crypto_send,
     record_crypto_receive,
 )
+
+def _is_crypto_account(request):
+    return request.user.investment_type == request.user.INVESTMENT_CRYPTO
 
 
 def _verify_crypto_guard(request):
@@ -33,6 +36,10 @@ def _verify_crypto_guard(request):
 
 @login_required
 def crypto_wallet_view(request):
+    if not _is_crypto_account(request):
+        messages.info(request, 'Crypto wallets are available only to Crypto Investment accounts.')
+        return redirect('investments:dashboard')
+
     summary = get_crypto_portfolio_summary(request.user)
     recent_crypto = list(
         CryptoTransaction.objects.filter(user=request.user).select_related('wallet')[:10]
@@ -54,6 +61,9 @@ def crypto_wallet_view(request):
 
 @login_required
 def wallet_addresses_json(request):
+    if not _is_crypto_account(request):
+        return HttpResponseForbidden('Crypto Investment account required.')
+
     wallets = ensure_user_wallets(request.user)
     data = [
         {
@@ -72,6 +82,10 @@ def wallet_addresses_json(request):
 @login_required
 @require_POST
 def send_crypto_view(request):
+    if not _is_crypto_account(request):
+        messages.info(request, 'Crypto transfers are available only to Crypto Investment accounts.')
+        return redirect('investments:dashboard')
+
     asset = request.POST.get('asset', '').upper().strip()
     recipient = request.POST.get('recipient_address', '').strip()
     note = request.POST.get('note', '').strip()
@@ -103,6 +117,10 @@ def send_crypto_view(request):
 @login_required
 @require_POST
 def receive_crypto_view(request):
+    if not _is_crypto_account(request):
+        messages.info(request, 'Crypto transfers are available only to Crypto Investment accounts.')
+        return redirect('investments:dashboard')
+
     asset = request.POST.get('asset', '').upper().strip()
     sender_address = request.POST.get('sender_address', '').strip()
     note = request.POST.get('note', '').strip()

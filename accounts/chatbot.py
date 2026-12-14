@@ -44,12 +44,8 @@ def generate_bot_reply(user, question: str) -> str:
 
     if any(k in q for k in ('fund', 'deposit', 'bank', 'transfer', 'account number', 'pay')):
         return (
-            f'To fund your Naira investment account, transfer to:\n'
-            f'• Account Name: {settings.CORPORATE_ACCOUNT_NAME}\n'
-            f'• Bank: {settings.CORPORATE_BANK_NAME}\n'
-            f'• Account Number: {settings.CORPORATE_ACCOUNT_NUMBER}\n'
-            f'• Required Narration: {user.reg_no}\n'
-            f'Deposits start in Processing status until confirmed Complete.'
+            'To fund your investment, choose a plan and select a deposit. '
+            'Bank transfer details are currently unavailable. Contact support for current funding instructions.'
         )
 
     if any(k in q for k in ('withdraw', 'payout', 'cashout', 'cash out')):

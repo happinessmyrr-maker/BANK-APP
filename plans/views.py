@@ -1,7 +1,9 @@
 from decimal import Decimal
+
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 from investments.models import UserInvestment
 from plans.management.commands.seed_plans import ensure_default_plans
@@ -9,6 +11,10 @@ from plans.management.commands.seed_plans import ensure_default_plans
 
 @login_required
 def plans_list_view(request):
+    if request.user.investment_type == request.user.INVESTMENT_CRYPTO:
+        messages.info(request, 'Naira investment plans are available only to Naira Investment accounts.')
+        return redirect('crypto:wallet')
+
     plans = ensure_default_plans()
     plan_type = request.GET.get('type', 'all').lower()
 

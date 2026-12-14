@@ -42,7 +42,8 @@ def admin_operations_view(request):
             messages.warning(request, f'KYC rejected for {kyc.user.reg_no}.')
 
         elif action == 'complete_transfer':
-            transfer = complete_investment_transfer(int(target_id))
+            transfer = get_object_or_404(InvestmentTransfer, pk=target_id)
+            transfer = complete_investment_transfer(transfer.pk)
             messages.success(request, f'Investment transfer {transfer.reference} marked Complete.')
 
         elif action == 'complete_crypto':

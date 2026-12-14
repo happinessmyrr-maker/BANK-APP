@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -50,6 +51,9 @@ def calculator_view(request):
 
 @login_required
 def dashboard_view(request):
+    if request.user.investment_type == request.user.INVESTMENT_CRYPTO:
+        return redirect('crypto:wallet')
+
     ensure_default_plans()
 
     investments = list(
@@ -85,9 +89,6 @@ def dashboard_view(request):
         'processing_deposits': processing_deposits,
         'recent_transfers': recent_transfers,
         'recent_ledger': recent_ledger,
-        'corporate_bank_name': settings.CORPORATE_BANK_NAME,
-        'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
-        'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
         'deposits_open': settings.DEPOSITS_OPEN,
     }
     return render(request, 'dashboard.html', context)
@@ -95,6 +96,10 @@ def dashboard_view(request):
 
 @login_required
 def create_plan_view(request):
+    if request.user.investment_type != request.user.INVESTMENT_NAIRA:
+        messages.info(request, 'Naira investment plans are available only to Naira Investment accounts.')
+        return redirect('crypto:wallet')
+
     plans = list(ensure_default_plans())
     selected_slug = request.GET.get('type', 'regular')
     created_transfer = None
@@ -125,9 +130,6 @@ def create_plan_view(request):
                     'selected_slug': selected_slug,
                     'created_transfer': created_transfer,
                     'total_principal_available': total_principal,
-                    'corporate_bank_name': settings.CORPORATE_BANK_NAME,
-                    'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
-                    'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
                 },
             )
 
@@ -135,6 +137,8 @@ def create_plan_view(request):
 
         try:
             _verify_transaction_guard(request)
+            if funding_source not in {'deposit', 'balance'}:
+                raise ValueError('Invalid funding source.')
             entered_amount = Decimal(raw_amount)
             if currency == 'USD':
                 if entered_amount < MIN_INVEST_USD:
@@ -145,19 +149,21 @@ def create_plan_view(request):
             else:
                 amount = entered_amount
             duration_days = max(int(raw_days), 1)
-            _, created_transfer = initiate_investment_transfer(
-                request.user,
-                plan=plan,
-                title=title,
-                amount=amount,
-                duration_days=duration_days,
-                funding_source=funding_source,
-            )
+            with transaction.atomic():
+                _, created_transfer = initiate_investment_transfer(
+                    request.user,
+                    plan=plan,
+                    title=title,
+                    amount=amount,
+                    duration_days=duration_days,
+                    funding_source=funding_source,
+                )
             messages.success(
                 request,
                 f'Transfer recorded (Ref: {created_transfer.reference}) — Status: {created_transfer.get_status_display()}.',
             )
         except (InvalidOperation, ValueError) as exc:
+            created_transfer = None
             messages.error(request, str(exc))
 
     return render(
@@ -168,9 +174,6 @@ def create_plan_view(request):
             'selected_slug': selected_slug,
             'created_transfer': created_transfer,
             'total_principal_available': total_principal,
-            'corporate_bank_name': settings.CORPORATE_BANK_NAME,
-            'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
-            'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
         },
     )
 
@@ -178,6 +181,10 @@ def create_plan_view(request):
 @login_required
 @require_POST
 def fund_investment_view(request):
+    if request.user.investment_type != request.user.INVESTMENT_NAIRA:
+        messages.info(request, 'Naira transfers are available only to Naira Investment accounts.')
+        return redirect('crypto:wallet')
+
     if not settings.DEPOSITS_OPEN:
         messages.error(request, 'Investment deposits are currently closed.')
         return redirect('investments:dashboard')
@@ -197,6 +204,8 @@ def fund_investment_view(request):
 
     try:
         _verify_transaction_guard(request)
+        if funding_source not in {'deposit', 'balance'}:
+            raise ValueError('Invalid funding source.')
         entered_amount = Decimal(raw_amount)
         if currency == 'USD':
             if entered_amount < MIN_INVEST_USD:
@@ -208,15 +217,16 @@ def fund_investment_view(request):
             amount = entered_amount
 
         investment = UserInvestment.objects.filter(user=request.user, plan=plan).first()
-        _, transfer = initiate_investment_transfer(
-            request.user,
-            plan=plan,
-            title=title,
-            amount=amount,
-            duration_days=plan.default_days,
-            investment=investment,
-            funding_source=funding_source,
-        )
+        with transaction.atomic():
+            _, transfer = initiate_investment_transfer(
+                request.user,
+                plan=plan,
+                title=title,
+                amount=amount,
+                duration_days=plan.default_days,
+                investment=investment,
+                funding_source=funding_source,
+            )
         messages.success(
             request,
             f'Investment transfer ₦{transfer.amount:,.2f} recorded as {transfer.get_status_display()} (Ref: {transfer.reference}).',
@@ -230,6 +240,10 @@ def fund_investment_view(request):
 @login_required
 @require_POST
 def withdraw_investment_view(request):
+    if request.user.investment_type != request.user.INVESTMENT_NAIRA:
+        messages.info(request, 'Naira withdrawals are available only to Naira Investment accounts.')
+        return redirect('crypto:wallet')
+
     raw_amount = request.POST.get('amount', '').strip()
     if not raw_amount:
         messages.error(request, 'Please enter a withdrawal amount.')

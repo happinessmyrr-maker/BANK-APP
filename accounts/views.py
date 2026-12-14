@@ -34,7 +34,8 @@ def _authenticate_user(request, identifier, password):
 
 def _complete_login(request, user, next_url='investments:dashboard'):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-    ensure_user_wallets(user)
+    if user.investment_type == User.INVESTMENT_CRYPTO:
+        ensure_user_wallets(user)
     if user.biometric_lock_enabled:
         request.session['biometric_unlocked'] = False
     else:
@@ -51,6 +52,7 @@ def signup_view(request):
         full_name = request.POST.get('full_name', '').strip()
         email = request.POST.get('email', '').strip().lower()
         phone_number = request.POST.get('phone_number', '').strip()
+        investment_type = request.POST.get('investment_type', '').strip()
         bank_name = request.POST.get('bank_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         password = request.POST.get('password', '')
@@ -61,13 +63,20 @@ def signup_view(request):
             'full_name': full_name,
             'email': email,
             'phone_number': phone_number,
+            'investment_type': investment_type,
             'bank_name': bank_name,
             'account_number': account_number,
         }
 
-        if not all([full_name, email, phone_number, bank_name, account_number, password, transaction_pin]) or not passport_photo:
+        if investment_type not in {User.INVESTMENT_NAIRA, User.INVESTMENT_CRYPTO}:
+            context['error'] = 'Choose either Naira Investment or Crypto Investment.'
+        elif not all([full_name, email, phone_number, password, transaction_pin]) or not passport_photo:
             context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
-        elif not account_number.isdigit() or len(account_number) != 10:
+        elif investment_type == User.INVESTMENT_NAIRA and not all([bank_name, account_number]):
+            context['error'] = 'Please provide your bank and account number for Naira Investment.'
+        elif investment_type == User.INVESTMENT_NAIRA and (
+            not account_number.isdigit() or len(account_number) != 10
+        ):
             context['error'] = 'Account number must be exactly 10 digits.'
         elif len(password) < 8:
             context['error'] = 'Password must be at least 8 characters.'
@@ -81,8 +90,9 @@ def signup_view(request):
                 email=email,
                 full_name=full_name,
                 phone_number=phone_number,
-                bank_name=bank_name,
-                account_number=account_number,
+                investment_type=investment_type,
+                bank_name=bank_name if investment_type == User.INVESTMENT_NAIRA else '',
+                account_number=account_number if investment_type == User.INVESTMENT_NAIRA else '',
                 account_name=full_name.upper(),
                 passport_photo=passport_photo,
                 email_verified=False,
@@ -90,7 +100,8 @@ def signup_view(request):
             user.set_password(password)
             user.set_transaction_pin(transaction_pin)
             user.save()
-            ensure_user_wallets(user)
+            if user.investment_type == User.INVESTMENT_CRYPTO:
+                ensure_user_wallets(user)
             send_confirmation_email(user, EmailConfirmationCode.PURPOSE_SIGNUP, request=request)
             request.session['pending_confirm_user_id'] = user.pk
             messages.info(
@@ -393,7 +404,11 @@ def kyc_document_view(request, user_id, doc_field):
 
 @login_required
 def profile_view(request):
-    wallets = ensure_user_wallets(request.user)
+    wallets = (
+        ensure_user_wallets(request.user)
+        if request.user.investment_type == User.INVESTMENT_CRYPTO
+        else []
+    )
     pending_detail_change = EmailConfirmationCode.objects.filter(
         user=request.user,
         purpose=EmailConfirmationCode.PURPOSE_DETAIL_CHANGE,
@@ -545,9 +560,6 @@ def profile_view(request):
 
     context = {
         'wallets': wallets,
-        'corporate_bank_name': settings.CORPORATE_BANK_NAME,
-        'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
-        'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
         'pending_detail_change': pending_detail_change,
         'chat_messages': chat_messages,
     }

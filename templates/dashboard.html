@@ -88,10 +88,6 @@
               <span id="eye-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
             </button>
           </div>
-          <a href="{% url 'crypto:wallet' %}" class="inline-flex items-center gap-1 rounded-full bg-light-primary-container border border-gold/30 text-gold font-label text-label-sm py-1 px-3 hover:opacity-90">
-            <span class="material-symbols-outlined text-[14px]">currency_bitcoin</span>
-            <span>Crypto Wallet →</span>
-          </a>
         </div>
 
         <div>
@@ -120,7 +116,7 @@
 
     <!-- Quick Actions (Investment focused) -->
     <section aria-label="Quick actions">
-      <div class="grid grid-cols-4 gap-gutter-sm">
+      <div class="grid grid-cols-3 gap-gutter-sm">
         <button type="button" onclick="window.openModal('modal-invest-fund')" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
           <span class="w-9 h-9 rounded-full bg-light-success-container text-light-on-success-container flex items-center justify-center">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
@@ -134,13 +130,6 @@
           </span>
           <span class="font-label text-label-md text-light-on-surface">Withdraw</span>
         </button>
-
-        <a href="{% url 'crypto:wallet' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
-          <span class="w-9 h-9 rounded-full bg-dark-brown text-gold flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_bitcoin</span>
-          </span>
-          <span class="font-label text-label-md text-light-on-surface">Crypto</span>
-        </a>
 
         <a href="{% url 'plans:list' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
           <span class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center">
@@ -324,8 +313,7 @@
       <button type="button" onclick="window.closeModal('modal-invest-fund')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
     </div>
     <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md text-body-sm font-body">
-      <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
-      Narration: <strong class="font-mono">{{ user.reg_no }}</strong>
+      Dethri Technology transfer account details are currently unavailable. Transfers submitted here remain pending until confirmed.
     </div>
     <form method="post" action="{% url 'investments:fund' %}" onsubmit="return window.validateFundForm(event)" class="flex flex-col gap-gutter-md" novalidate>
       {% csrf_token %}
@@ -333,7 +321,7 @@
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
           <select id="fund-source-select" name="funding_source" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
-            <option value="deposit">Bank Deposit</option>
+            <option value="deposit">Bank Transfer (details unavailable)</option>
             <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
           </select>
         </label>
@@ -368,7 +356,7 @@
         <input id="fund-pin-input" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
       </label>
       <p id="fund-error-msg" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
-      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Submit Transfer</button>
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Continue</button>
     </form>
   </div>
 </div>

@@ -86,7 +86,7 @@ def initiate_investment_transfer(
     destination = (
         f'Internal Balance -> {investment.title}'
         if funding_source == 'balance'
-        else f'{settings.CORPORATE_ACCOUNT_NAME} • {settings.CORPORATE_BANK_NAME} • {settings.CORPORATE_ACCOUNT_NUMBER}'
+        else ''
     )
     ref = _new_ref('INV')
     transfer_status = InvestmentTransfer.STATUS_COMPLETE if funding_source == 'balance' else InvestmentTransfer.STATUS_PROCESSING

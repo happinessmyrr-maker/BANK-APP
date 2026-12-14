@@ -57,12 +57,28 @@
           class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm tabular-nums focus:border-dark-brown focus:ring-dark-brown">
       </label>
 
-      <div class="grid grid-cols-2 gap-gutter-sm">
+      <fieldset class="flex flex-col gap-gutter-xs">
+        <legend class="font-label text-label-md text-light-on-surface">Investment type</legend>
+        <label class="flex items-center gap-gutter-sm rounded-md border border-light-outline-variant p-gutter-sm">
+          <input type="radio" name="investment_type" value="naira" required
+            {% if form_data.investment_type == "naira" %}checked{% endif %}
+            onchange="window.updateSignupInvestmentType()">
+          <span class="font-body text-body-md text-light-on-surface">Naira Investment</span>
+        </label>
+        <label class="flex items-center gap-gutter-sm rounded-md border border-light-outline-variant p-gutter-sm">
+          <input type="radio" name="investment_type" value="crypto" required
+            {% if form_data.investment_type == "crypto" %}checked{% endif %}
+            onchange="window.updateSignupInvestmentType()">
+          <span class="font-body text-body-md text-light-on-surface">Crypto Investment</span>
+        </label>
+      </fieldset>
+
+      <div id="signup-bank-fields" class="grid grid-cols-2 gap-gutter-sm">
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface">Bank</span>
           <select id="su-bank" name="bank_name" required
             class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
-
+            <option value="" {% if not form_data.bank_name %}selected{% endif %}>Choose bank</option>
             <option value="GTBank" {% if form_data.bank_name == "GTBank" %}selected{% endif %}>GTBank</option>
 
             <option value="Access Bank" {% if form_data.bank_name == "Access Bank" %}selected{% endif %}>Access Bank
@@ -122,7 +138,7 @@
 
   <div class="pt-gutter-lg">
     <p class="font-body text-body-sm text-light-on-surface-variant text-center pb-gutter-md">
-      Assigns Reg No, USDT/BTC/ETH/SOL wallets &amp; sends email confirmation.
+      Your account will show the wallet type selected above. We also send an email confirmation.
     </p>
     {% include "partials/footer.html" %}
   </div>
@@ -135,15 +151,21 @@
     var name = (document.getElementById('su-name').value || '').trim();
     var email = (document.getElementById('su-email').value || '').trim();
     var phone = (document.getElementById('su-phone').value || '').trim();
+    var investmentType = document.querySelector('input[name="investment_type"]:checked');
+    var bank = document.getElementById('su-bank').value;
     var acct = (document.getElementById('su-acct').value || '').trim();
     var passport = document.getElementById('su-passport').files;
     var pw = document.getElementById('su-password').value || '';
     var pin = (document.getElementById('su-pin').value || '').trim();
 
     var msg = '';
-    if (!name || !email || !phone || !acct || !pw || !pin || !passport || !passport.length) {
+    if (!investmentType) {
+      msg = 'Choose either Naira Investment or Crypto Investment.';
+    } else if (!name || !email || !phone || !pw || !pin || !passport || !passport.length) {
       msg = 'Please complete all required fields including passport photo and Transaction PIN.';
-    } else if (!/^\d{10}$/.test(acct)) {
+    } else if (investmentType.value === 'naira' && !bank) {
+      msg = 'Please choose your bank for Naira Investment.';
+    } else if (investmentType.value === 'naira' && !/^\d{10}$/.test(acct)) {
       msg = 'Account number must be exactly 10 digits.';
     } else if (pw.length < 8) {
       msg = 'Password must be at least 8 characters.';
@@ -160,5 +182,14 @@
     errEl.classList.add('hidden');
     return true;
   };
+
+  window.updateSignupInvestmentType = function () {
+    var selected = document.querySelector('input[name="investment_type"]:checked');
+    var nairaSelected = selected && selected.value === 'naira';
+    document.getElementById('signup-bank-fields').classList.toggle('hidden', !nairaSelected);
+    document.getElementById('su-bank').required = !!nairaSelected;
+    document.getElementById('su-acct').required = !!nairaSelected;
+  };
+  window.updateSignupInvestmentType();
 </script>
 {% endblock %}

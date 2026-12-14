@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     'investments',
     'crypto',
     'ledger',
-    'payments',
     'payouts',
 ]
 
@@ -120,14 +119,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Platform configuration
 DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
-PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
-
-CORPORATE_BANK_NAME = os.environ.get('CORPORATE_BANK_NAME', 'Providus Bank')
-CORPORATE_ACCOUNT_NAME = os.environ.get('CORPORATE_ACCOUNT_NAME', 'DeThri Technologies Ltd')
-CORPORATE_ACCOUNT_NUMBER = os.environ.get('CORPORATE_ACCOUNT_NUMBER', '5401928374')
 
 # Email configuration
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')

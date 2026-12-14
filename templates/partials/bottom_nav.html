@@ -4,11 +4,14 @@
     <span class="font-label text-label-sm">Home</span>
   </a>
 
+  {% if user.investment_type == 'crypto' %}
   <a href="{% url 'crypto:wallet' %}" {% if active_tab == 'crypto' %}aria-current="page"{% endif %} class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs {% if active_tab == 'crypto' %}text-dark-brown{% else %}text-light-on-surface-variant hover:text-dark-brown{% endif %}">
     <span class="material-symbols-outlined text-[21px]" aria-hidden="true" {% if active_tab == 'crypto' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>currency_bitcoin</span>
     <span class="font-label text-label-sm">Crypto</span>
   </a>
+  {% endif %}
 
+  {% if user.investment_type == 'naira' %}
   <a href="{% url 'plans:list' %}" {% if active_tab == 'plans' %}aria-current="page"{% endif %} class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs {% if active_tab == 'plans' %}text-dark-brown{% else %}text-light-on-surface-variant hover:text-dark-brown{% endif %}">
     <span class="material-symbols-outlined text-[21px]" aria-hidden="true" {% if active_tab == 'plans' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>savings</span>
     <span class="font-label text-label-sm">Plans</span>
@@ -20,6 +23,7 @@
     </span>
     <span class="font-label text-label-sm">Invest</span>
   </a>
+  {% endif %}
 
   <a href="{% url 'investments:history' %}" {% if active_tab == 'history' %}aria-current="page"{% endif %} class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs {% if active_tab == 'history' %}text-dark-brown{% else %}text-light-on-surface-variant hover:text-dark-brown{% endif %}">
     <span class="material-symbols-outlined text-[21px]" aria-hidden="true" {% if active_tab == 'history' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>history</span>

@@ -29,6 +29,7 @@ class InvestmentTransferStatusTests(TestCase):
         )
         self.assertEqual(transfer.status, InvestmentTransfer.STATUS_PROCESSING)
         self.assertEqual(transfer.get_status_display(), 'Processing')
+        self.assertEqual(transfer.destination_account, '')
         self.assertEqual(inv.status, UserInvestment.STATUS_PROCESSING)
         self.assertEqual(inv.principal, Decimal('0.00'))
 
@@ -65,11 +66,9 @@ class InvestmentTransferStatusTests(TestCase):
         dash_resp = client.get(reverse('investments:dashboard'))
         self.assertContains(dash_resp, 'Dethri Technology 2026')
         self.assertContains(dash_resp, 'toggleDarkMode')
-        # Crypto page link appears before Plans link in bottom nav
         body = dash_resp.content.decode('utf-8')
-        self.assertLess(body.index('href="/crypto/"'), body.index('href="/plans/"'))
+        self.assertNotIn('href="/crypto/"', body)
+        self.assertIn('href="/plans/"', body)
 
         crypto_resp = client.get(reverse('crypto:wallet'))
-        self.assertEqual(crypto_resp.status_code, 200)
-        self.assertContains(crypto_resp, 'toggleAddressVisibility')
-        self.assertContains(crypto_resp, 'Dethri Technology 2026')
+        self.assertRedirects(crypto_resp, reverse('investments:dashboard'))

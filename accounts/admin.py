@@ -7,13 +7,13 @@ from accounts.models import EmailConfirmationCode, KYCProfile, SupportMessage, U
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ('reg_no', 'email', 'full_name', 'role', 'kyc_status', 'email_verified', 'two_factor_enabled', 'is_staff')
-    list_filter = ('role', 'kyc_status', 'email_verified', 'two_factor_enabled', 'is_staff')
+    list_display = ('reg_no', 'email', 'full_name', 'investment_type', 'role', 'kyc_status', 'email_verified', 'two_factor_enabled', 'is_staff')
+    list_filter = ('investment_type', 'role', 'kyc_status', 'email_verified', 'two_factor_enabled', 'is_staff')
     search_fields = ('reg_no', 'email', 'full_name', 'phone_number')
     fieldsets = BaseUserAdmin.fieldsets + (
         ('DeThri Profile & Security', {
             'fields': (
-                'reg_no', 'full_name', 'phone_number', 'passport_photo', 'role', 'kyc_status',
+                'reg_no', 'full_name', 'phone_number', 'investment_type', 'passport_photo', 'role', 'kyc_status',
                 'bank_name', 'account_number', 'account_name', 'email_verified',
                 'password_changed_at', 'two_factor_enabled', 'two_factor_method',
                 'biometric_lock_enabled', 'camera_permission_granted', 'contacts_permission_granted',

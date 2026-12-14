@@ -7,6 +7,13 @@ from django.utils import timezone
 
 
 class User(AbstractUser):
+    INVESTMENT_NAIRA = 'naira'
+    INVESTMENT_CRYPTO = 'crypto'
+    INVESTMENT_TYPE_CHOICES = [
+        (INVESTMENT_NAIRA, 'Naira Investment'),
+        (INVESTMENT_CRYPTO, 'Crypto Investment'),
+    ]
+
     ROLE_CUSTOMER = 'customer'
     ROLE_ADMIN = 'admin'
     ROLE_COMPLIANCE = 'compliance'
@@ -38,6 +45,11 @@ class User(AbstractUser):
     reg_no = models.CharField(max_length=24, unique=True, blank=True)
     full_name = models.CharField(max_length=150, blank=True)
     phone_number = models.CharField(max_length=32, blank=True)
+    investment_type = models.CharField(
+        max_length=10,
+        choices=INVESTMENT_TYPE_CHOICES,
+        default=INVESTMENT_NAIRA,
+    )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_CUSTOMER)
     passport_photo = models.FileField(upload_to='passports/', blank=True, null=True)
 

@@ -54,7 +54,7 @@
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
             <select id="cp-source" name="funding_source" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
-              <option value="deposit">Bank Deposit</option>
+              <option value="deposit">Bank Transfer (details unavailable)</option>
               <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
             </select>
           </label>
@@ -122,14 +122,13 @@
         </div>
       </div>
 
-      <!-- Transfer Details -->
+      <!-- Payment instructions -->
       <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md font-body text-body-sm">
-        <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
-        Narration: <strong class="font-mono">{{ user.reg_no }}</strong> • Min: ₦5,000 (${{ min_invest_usd }} USD)
+        Dethri Technology transfer account details are currently unavailable. Transfers submitted here remain pending until confirmed.
       </div>
 
       <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
-        Submit Transfer
+        Continue
       </button>
     </form>
   </main>

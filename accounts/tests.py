@@ -22,7 +22,7 @@ class SecurityAndSupportTests(TestCase):
     def test_signup_requires_complete_fields_and_email_confirmation(self):
         resp = self.client.post(reverse('accounts:signup'), {'full_name': 'Jane Doe', 'email': 'jane@example.com'})
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Please complete all fields')
+        self.assertContains(resp, 'Choose either Naira Investment or Crypto Investment.')
 
         resp = self.client.post(
             reverse('accounts:signup'),
@@ -30,6 +30,7 @@ class SecurityAndSupportTests(TestCase):
                 'full_name': 'Jane Doe',
                 'email': 'jane@example.com',
                 'phone_number': '08012345678',
+                'investment_type': User.INVESTMENT_NAIRA,
                 'bank_name': 'GTBank',
                 'account_number': '0123456789',
                 'password': 'strongpassword123',
@@ -41,12 +42,34 @@ class SecurityAndSupportTests(TestCase):
         user = User.objects.get(email='jane@example.com')
         self.assertFalse(user.email_verified)
         self.assertTrue(user.check_transaction_pin('4321'))
+        self.assertFalse(user.crypto_wallets.exists())
 
         code_obj = EmailConfirmationCode.objects.get(user=user, purpose=EmailConfirmationCode.PURPOSE_SIGNUP, is_used=False)
         confirm_resp = self.client.post(reverse('accounts:confirm_email'), {'action': 'verify', 'code': code_obj.code})
         self.assertRedirects(confirm_resp, reverse('investments:dashboard'))
         user.refresh_from_db()
         self.assertTrue(user.email_verified)
+
+    def test_crypto_signup_does_not_require_bank_and_provisions_shared_addresses(self):
+        response = self.client.post(
+            reverse('accounts:signup'),
+            {
+                'full_name': 'Crypto Customer',
+                'email': 'crypto@example.com',
+                'phone_number': '08012345678',
+                'investment_type': User.INVESTMENT_CRYPTO,
+                'password': 'strongpassword123',
+                'transaction_pin': '4321',
+                'passport_photo': SimpleUploadedFile('pass.jpg', b'jpegdata', content_type='image/jpeg'),
+            },
+        )
+
+        self.assertRedirects(response, reverse('accounts:confirm_email'))
+        user = User.objects.get(email='crypto@example.com')
+        self.assertEqual(user.investment_type, User.INVESTMENT_CRYPTO)
+        self.assertEqual(user.crypto_wallets.count(), 2)
+        self.assertEqual(user.bank_name, '')
+        self.assertEqual(user.account_number, '')
 
     def test_name_and_passport_locked_after_registration_and_detail_change_needs_email_confirm(self):
         user = User.objects.create_user(
