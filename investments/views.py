@@ -92,6 +92,9 @@ def calculator_view(request):
 
 @login_required
 def dashboard_view(request):
+    if request.user.investment_type == request.user.INVESTMENT_CRYPTO:
+        return redirect('crypto:wallet')
+
     ensure_default_plans()
 
     investments = list(

@@ -27,6 +27,28 @@ python manage.py runserver
 Bank transfer account details are currently intentionally unavailable in the app.
 Investment transfers remain pending until an administrator confirms them.
 
+## Production environment
+
+Set deployment environment variables rather than relying on development defaults:
+
+- `DJANGO_SECRET_KEY`: a randomly generated secret of at least 50 characters.
+- `DJANGO_DEBUG=0`
+- `DJANGO_ALLOWED_HOSTS`: comma-separated production hostnames.
+- `DJANGO_CSRF_TRUSTED_ORIGINS`: comma-separated HTTPS origins.
+- `DB_ENGINE=mysql` and the `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` database settings (`DB_PORT` is optional). Production startup rejects SQLite because serverless filesystems are not persistent.
+- Configure a real email backend using `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL`; production startup rejects the console backend.
+
+With `DEBUG` disabled, Django enforces HTTPS redirects, secure session and CSRF
+cookies, and one-year HSTS by default. The deployment must serve the site over
+HTTPS and, when TLS terminates at a reverse proxy, forward
+`X-Forwarded-Proto: https`. Do not enable HSTS until HTTPS is working for the
+production hostname.
+
+Vercel detects this Django project from `manage.py`, uses its WSGI/ASGI entry
+point, and collects static files when `STATIC_ROOT` is configured. Set the
+production environment variables in the deployment platform; do not rely on
+the checked-in local `.env` file.
+
 Configure `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, and `EMAIL_HOST_PASSWORD`
 in `.env` to deliver password-reset links to users. If `EMAIL_HOST` is empty,
 Django prints email content to the development server console instead.

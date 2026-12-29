@@ -168,17 +168,17 @@
         <section aria-label="Security and permissions" class="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-lg">
           <h2 class="font-headline text-title-md text-light-on-surface">Security &amp; Permissions</h2>
 
-          <!-- Fingerprint Lock + Camera + Contacts -->
+          <!-- PIN App Lock + Camera + Contacts -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
             <button type="button" onclick="window.toggleBiometricLock()" class="p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low flex flex-col items-start gap-1 text-left hover:border-dark-brown">
               <div class="flex items-center justify-between w-full">
-                <span class="material-symbols-outlined text-[20px] text-dark-brown">fingerprint</span>
+                <span class="material-symbols-outlined text-[20px] text-dark-brown">lock</span>
                 <span id="bio-status-badge" class="font-label text-label-sm px-2 py-0.5 rounded-full {% if user.biometric_lock_enabled %}bg-light-success-container text-light-on-success-container{% else %}bg-light-surface-container text-light-on-surface-variant{% endif %}">
                   {% if user.biometric_lock_enabled %}On{% else %}Off{% endif %}
                 </span>
               </div>
-              <span class="font-title text-label-md text-light-on-surface">Fingerprint Lock</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant">App lock security</span>
+              <span class="font-title text-label-md text-light-on-surface">PIN App Lock</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Require your Transaction PIN after sign-in</span>
             </button>
 
             <button type="button" onclick="window.requestCameraPermission()" class="p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low flex flex-col items-start gap-1 text-left hover:border-dark-brown">
@@ -371,23 +371,20 @@
     var fb = document.getElementById('perm-feedback');
     var badge = document.getElementById('bio-status-badge');
     var nextState = !window.biometricEnabled;
-
-    var res = await fetch('{% url "accounts:security_state" %}', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf() },
-      body: JSON.stringify({ biometric_lock_enabled: nextState })
-    });
-    var data = await res.json();
-    if (!res.ok || !data.ok) {
-      fb.textContent = data.error || 'Could not update the app lock.';
-      fb.classList.remove('hidden');
-      return;
+    try {
+      var res = await fetch('{% url "accounts:security_state" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf() },
+        body: JSON.stringify({ biometric_lock_enabled: nextState })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update app lock.');
+      window.biometricEnabled = !!data.biometric_lock_enabled;
+      badge.textContent = window.biometricEnabled ? 'On' : 'Off';
+      fb.textContent = window.biometricEnabled ? 'PIN app lock enabled.' : 'PIN app lock disabled.';
+    } catch (error) {
+      fb.textContent = error.message || 'Could not update app lock.';
     }
-    window.biometricEnabled = !!data.biometric_lock_enabled;
-    badge.textContent = window.biometricEnabled ? 'On' : 'Off';
-    fb.textContent = window.biometricEnabled
-      ? 'App lock enabled. Unlock with your Transaction PIN.'
-      : 'App lock disabled.';
     fb.classList.remove('hidden');
   };
 

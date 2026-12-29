@@ -1,6 +1,8 @@
 import json
+import logging
 import secrets
 from http.client import HTTPException
+import urllib.error
 import urllib.parse
 import urllib.request
 from urllib.error import URLError
@@ -27,6 +29,7 @@ from accounts.security import (
     verify_totp_code,
 )
 
+logger = logging.getLogger(__name__)
 
 def _safe_next_url(request, next_url: str | None) -> str | None:
     if next_url and url_has_allowed_host_and_scheme(
@@ -121,6 +124,11 @@ def signup_view(request):
             context['error'] = 'Transaction PIN must be 4 to 6 digits.'
         elif User.objects.filter(email__iexact=email).exists():
             context['error'] = 'An account with this email already exists.'
+        elif password_error := _password_validation_error(
+            password,
+            User(username=email, email=email, full_name=full_name),
+        ):
+            context['error'] = password_error
         else:
             user = User(
                 username=email,
@@ -613,7 +621,7 @@ def _request_data(request):
     if request.content_type == 'application/json':
         try:
             data = json.loads(request.body.decode('utf-8') or '{}')
-        except json.JSONDecodeError:
+        except (UnicodeDecodeError, json.JSONDecodeError):
             return None
         return data if isinstance(data, dict) else None
     return request.POST
@@ -887,6 +895,8 @@ def google_callback_view(request):
         )
         with urllib.request.urlopen(token_req, timeout=10) as resp:
             token_json = json.loads(resp.read().decode('utf-8'))
+        if not isinstance(token_json, dict):
+            raise ValueError('Invalid token response')
 
         access_token = token_json.get('access_token')
         if not access_token:
@@ -898,7 +908,10 @@ def google_callback_view(request):
         )
         with urllib.request.urlopen(info_req, timeout=10) as resp:
             user_info = json.loads(resp.read().decode('utf-8'))
-    except (HTTPException, OSError, TimeoutError, ValueError, UnicodeError, URLError):
+        if not isinstance(user_info, dict):
+            raise ValueError('Invalid user profile response')
+    except (HTTPException, urllib.error.URLError, URLError, TimeoutError, OSError, ValueError, UnicodeError) as exc:
+        logger.warning('Google sign-in request failed: %s', exc)
         messages.error(request, 'Could not complete Google sign-in. Please try again.')
         return redirect('accounts:login')
 

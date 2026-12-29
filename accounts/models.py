@@ -8,6 +8,8 @@ from django.utils import timezone
 
 class User(AbstractUser):
     INVESTMENT_NAIRA = 'naira'
+    # Retained so existing crypto accounts can keep using their wallets.
+    INVESTMENT_CRYPTO = 'crypto'
     INVESTMENT_TYPE_CHOICES = [
         (INVESTMENT_NAIRA, 'Naira Savings'),
     ]

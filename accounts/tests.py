@@ -315,6 +315,89 @@ class SecurityAndSupportTests(TestCase):
         self.assertEqual(update_resp.status_code, 200)
         self.assertEqual(update_resp.json()['messages'][0]['message'], 'Happy to help!')
 
+    def test_login_rejects_external_next_url(self):
+        user = User.objects.create_user(
+            username='redirect@example.com',
+            email='redirect@example.com',
+            password='strongpassword123',
+        )
+        response = self.client.post(
+            reverse('accounts:login') + '?next=https://attacker.example/',
+            {'identifier': user.email, 'password': 'strongpassword123'},
+        )
+
+        self.assertRedirects(response, reverse('investments:dashboard'))
+
+    @override_settings(GOOGLE_CLIENT_ID='client-id', GOOGLE_CLIENT_SECRET='client-secret')
+    def test_google_login_requires_verified_email(self):
+        token_response = MagicMock()
+        token_response.__enter__.return_value.read.return_value = b'{"access_token":"access-token"}'
+        profile_response = MagicMock()
+        profile_response.__enter__.return_value.read.return_value = (
+            b'{"email":"unverified@example.com","email_verified":false}'
+        )
+        session = self.client.session
+        session['google_oauth_state'] = 'state-token'
+        session.save()
+
+        with patch(
+            'accounts.views.urllib.request.urlopen',
+            side_effect=[token_response, profile_response],
+        ):
+            response = self.client.get(
+                reverse('accounts:google_callback'),
+                {'state': 'state-token', 'code': 'authorization-code'},
+            )
+
+        self.assertRedirects(response, reverse('accounts:login'))
+        self.assertFalse(User.objects.filter(email='unverified@example.com').exists())
+
+    def test_biometric_mode_cannot_unlock_without_server_verification(self):
+        user = User.objects.create_user(
+            username='lock@example.com',
+            email='lock@example.com',
+            password='strongpassword123',
+            biometric_lock_enabled=True,
+        )
+        user.set_transaction_pin('1234')
+        user.save(update_fields=['transaction_pin_hash'])
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse('accounts:biometric_unlock'),
+            data=json.dumps({'mode': 'webauthn', 'credential_id': 'unverified'}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(self.client.session.get('biometric_unlocked', False))
+
+        pin_response = self.client.post(
+            reverse('accounts:biometric_unlock'),
+            data=json.dumps({'mode': 'pin', 'transaction_pin': '1234'}),
+            content_type='application/json',
+        )
+        self.assertEqual(pin_response.status_code, 200)
+        self.assertTrue(self.client.session['biometric_unlocked'])
+
+    def test_security_state_rejects_string_boolean_values(self):
+        user = User.objects.create_user(
+            username='settings@example.com',
+            email='settings@example.com',
+            password='strongpassword123',
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse('accounts:security_state'),
+            data=json.dumps({'camera_permission_granted': 'false'}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.camera_permission_granted)
+
     def test_live_support_polling_delivers_customer_messages_to_staff(self):
         user = User.objects.create_user(
             username='livechat@example.com',

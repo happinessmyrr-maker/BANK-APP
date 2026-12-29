@@ -11,12 +11,10 @@
 
     <p id="lock-gate-error" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
 
-    <div class="flex flex-col gap-gutter-sm">
-      <input id="lock-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Transaction PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm text-center font-mono text-mono-md">
-      <button type="button" onclick="window.unlockWithPin()" class="w-full bg-light-surface-container-low text-dark-brown border border-light-outline-variant font-label text-label-md py-gutter-sm rounded-md hover:border-dark-brown">
-        Unlock with PIN
-      </button>
-    </div>
+    <input id="lock-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Transaction PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm text-center font-mono text-mono-md">
+    <button type="button" onclick="window.unlockWithPin()" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">
+      Unlock with PIN
+    </button>
   </div>
 </div>
 <script>
