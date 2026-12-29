@@ -1,20 +1,18 @@
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_UP, Decimal, InvalidOperation
+from typing import Any
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Sum
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from crypto.models import CryptoTransaction, NGN_PER_USD
-from crypto.services import get_crypto_portfolio_summary
-from dethri.demo_alerts import DEMO_ALERTS
 from investments.models import InvestmentTransfer, UserInvestment
 from investments.services import (
     MIN_INVEST_NGN,
-    MIN_INVEST_USD,
     initiate_investment_transfer,
     initiate_withdrawal_transfer,
 )
@@ -22,13 +20,20 @@ from ledger.models import LedgerEntry
 from plans.management.commands.seed_plans import ensure_default_plans
 from plans.models import SavingsPlan
 
+NGN_PER_USD = Decimal(str(getattr(settings, 'NGN_PER_USD', '1500')))
+# Round up so the USD minimum never converts to less than the Naira minimum.
+MIN_INVEST_USD = (MIN_INVEST_NGN / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_UP)
+
 
 def _verify_transaction_guard(request):
     """Enforce 4-hour password-change lock and Transaction PIN on financial transactions."""
     if request.user.is_transaction_locked:
+        locked_until = request.user.transaction_locked_until
+        if timezone.is_aware(locked_until):
+            locked_until = timezone.localtime(locked_until)
         raise ValueError(
             f'Transactions are disabled for 4 hours after changing your password. '
-            f'Available again at {request.user.transaction_locked_until:%b %d, %H:%M}.'
+            f'Available again at {locked_until:%b %d, %H:%M}.'
         )
     if not request.user.has_transaction_pin:
         raise ValueError('Please set your Transaction PIN in Profile before making transactions.')
@@ -39,21 +44,54 @@ def _verify_transaction_guard(request):
         raise ValueError('Invalid Transaction PIN.')
 
 
+def _parse_amount(raw_amount):
+    """Turn form input into a positive, finite Decimal."""
+    try:
+        amount = Decimal(raw_amount.replace(',', ''))
+    except InvalidOperation:
+        raise ValueError('Please enter a valid amount.')
+    if not amount.is_finite() or amount <= 0:
+        raise ValueError('Please enter an amount greater than zero.')
+    return amount
+
+
+def _to_naira(raw_amount, currency):
+    amount = _parse_amount(raw_amount)
+    if currency not in {'NGN', 'USD'}:
+        raise ValueError('Invalid currency.')
+    if currency == 'USD':
+        if amount < MIN_INVEST_USD:
+            raise ValueError(
+                f'Minimum investment is ${MIN_INVEST_USD} USD (equivalent of ₦{MIN_INVEST_NGN:,.2f}).'
+            )
+        amount = (amount * NGN_PER_USD).quantize(Decimal('0.01'))
+    return amount
+
+
+def _status_display(obj: object) -> str:
+    """Call get_status_display(), which Django adds at runtime, so type checkers can't see it."""
+    return getattr(obj, 'get_status_display')()
+
+
+def _total_principal(user):
+    return (
+        UserInvestment.objects.filter(user=user).aggregate(total=Sum('principal'))['total']
+        or Decimal('0.00')
+    )
+
+
 def landing_view(request):
     plans = ensure_default_plans()
-    return render(request, 'index.html', {'plans': plans, 'demo_alerts': DEMO_ALERTS})
+    return render(request, 'index.html', {'plans': plans})
 
 
 def calculator_view(request):
     plans = ensure_default_plans()
-    return render(request, 'landing_calculator.html', {'plans': plans, 'demo_alerts': DEMO_ALERTS})
+    return render(request, 'landing_calculator.html', {'plans': plans})
 
 
 @login_required
 def dashboard_view(request):
-    if request.user.investment_type == request.user.INVESTMENT_CRYPTO:
-        return redirect('crypto:wallet')
-
     ensure_default_plans()
 
     investments = list(
@@ -98,15 +136,11 @@ def dashboard_view(request):
 def create_plan_view(request):
     if request.user.investment_type != request.user.INVESTMENT_NAIRA:
         messages.info(request, 'Naira investment plans are available only to Naira Investment accounts.')
-        return redirect('crypto:wallet')
+        return redirect('investments:dashboard')
 
     plans = list(ensure_default_plans())
     selected_slug = request.GET.get('type', 'regular')
     created_transfer = None
-    total_principal = (
-        UserInvestment.objects.filter(user=request.user).aggregate(total=Sum('principal'))['total']
-        or Decimal('0.00')
-    )
 
     if request.method == 'POST':
         if not settings.DEPOSITS_OPEN:
@@ -120,35 +154,27 @@ def create_plan_view(request):
         funding_source = request.POST.get('funding_source', 'deposit').strip()
         raw_days = request.POST.get('duration_days', '').strip()
 
-        if not plan_id or not title or not raw_amount or not raw_days:
-            messages.error(request, 'Please complete all required fields before submitting.')
-            return render(
-                request,
-                'create_plans.html',
-                {
-                    'plans': plans,
-                    'selected_slug': selected_slug,
-                    'created_transfer': created_transfer,
-                    'total_principal_available': total_principal,
-                },
-            )
-
-        plan = get_object_or_404(SavingsPlan, pk=plan_id)
-
         try:
+            if not all([plan_id, title, raw_amount, raw_days]):
+                raise ValueError('Please complete all required fields before submitting.')
+
+            # Match against the loaded plans so a bad plan_id cannot crash the page.
+            plan = next((p for p in plans if str(p.pk) == plan_id), None)
+            if plan is None:
+                raise ValueError('Please select a valid investment plan.')
+
             _verify_transaction_guard(request)
             if funding_source not in {'deposit', 'balance'}:
                 raise ValueError('Invalid funding source.')
-            entered_amount = Decimal(raw_amount)
-            if currency == 'USD':
-                if entered_amount < MIN_INVEST_USD:
-                    raise ValueError(
-                        f'Minimum investment is ${MIN_INVEST_USD} USD (equivalent of ₦{MIN_INVEST_NGN:,.2f}).'
-                    )
-                amount = (entered_amount * NGN_PER_USD).quantize(Decimal('0.01'))
-            else:
-                amount = entered_amount
-            duration_days = max(int(raw_days), 1)
+            amount = _to_naira(raw_amount, currency)
+
+            try:
+                duration_days = int(raw_days)
+            except ValueError:
+                raise ValueError('Duration must be a whole number of days.')
+            if duration_days < 1:
+                raise ValueError('Duration must be at least 1 day.')
+
             with transaction.atomic():
                 _, created_transfer = initiate_investment_transfer(
                     request.user,
@@ -160,7 +186,7 @@ def create_plan_view(request):
                 )
             messages.success(
                 request,
-                f'Transfer recorded (Ref: {created_transfer.reference}) — Status: {created_transfer.get_status_display()}.',
+                f'Transfer recorded (Ref: {created_transfer.reference}) — Status: {_status_display(created_transfer)}.',
             )
         except (InvalidOperation, ValueError) as exc:
             created_transfer = None
@@ -173,7 +199,8 @@ def create_plan_view(request):
             'plans': plans,
             'selected_slug': selected_slug,
             'created_transfer': created_transfer,
-            'total_principal_available': total_principal,
+            # Calculated after any transfer, so the balance shown is up to date.
+            'total_principal_available': _total_principal(request.user),
         },
     )
 
@@ -183,13 +210,13 @@ def create_plan_view(request):
 def fund_investment_view(request):
     if request.user.investment_type != request.user.INVESTMENT_NAIRA:
         messages.info(request, 'Naira transfers are available only to Naira Investment accounts.')
-        return redirect('crypto:wallet')
+        return redirect('investments:dashboard')
 
     if not settings.DEPOSITS_OPEN:
         messages.error(request, 'Investment deposits are currently closed.')
         return redirect('investments:dashboard')
 
-    plans = list(ensure_default_plans())
+    ensure_default_plans()
     plan_slug = request.POST.get('plan_slug', '').strip()
     title = request.POST.get('title', '').strip()
     raw_amount = request.POST.get('amount', '').strip()
@@ -200,23 +227,21 @@ def fund_investment_view(request):
         messages.error(request, 'Please complete all required fields before submitting.')
         return redirect('investments:dashboard')
 
-    plan = SavingsPlan.objects.filter(slug=plan_slug).first() or plans[0]
+    # Never fall back to another plan: the user's money must go where they chose.
+    plan = SavingsPlan.objects.filter(slug=plan_slug).first()
+    if plan is None:
+        messages.error(request, 'Please select a valid investment plan.')
+        return redirect('investments:dashboard')
 
     try:
         _verify_transaction_guard(request)
         if funding_source not in {'deposit', 'balance'}:
             raise ValueError('Invalid funding source.')
-        entered_amount = Decimal(raw_amount)
-        if currency == 'USD':
-            if entered_amount < MIN_INVEST_USD:
-                raise ValueError(
-                    f'Minimum investment is ${MIN_INVEST_USD} USD (equivalent of ₦{MIN_INVEST_NGN:,.2f}).'
-                )
-            amount = (entered_amount * NGN_PER_USD).quantize(Decimal('0.01'))
-        else:
-            amount = entered_amount
+        amount = _to_naira(raw_amount, currency)
 
         investment = UserInvestment.objects.filter(user=request.user, plan=plan).first()
+        # Only pass an existing investment; otherwise the service uses its default.
+        existing: dict[str, Any] = {'investment': investment} if investment else {}
         with transaction.atomic():
             _, transfer = initiate_investment_transfer(
                 request.user,
@@ -224,12 +249,12 @@ def fund_investment_view(request):
                 title=title,
                 amount=amount,
                 duration_days=plan.default_days,
-                investment=investment,
                 funding_source=funding_source,
+                **existing,
             )
         messages.success(
             request,
-            f'Investment transfer ₦{transfer.amount:,.2f} recorded as {transfer.get_status_display()} (Ref: {transfer.reference}).',
+            f'Investment transfer ₦{transfer.amount:,.2f} recorded as {_status_display(transfer)} (Ref: {transfer.reference}).',
         )
     except (InvalidOperation, ValueError) as exc:
         messages.error(request, str(exc))
@@ -242,7 +267,7 @@ def fund_investment_view(request):
 def withdraw_investment_view(request):
     if request.user.investment_type != request.user.INVESTMENT_NAIRA:
         messages.info(request, 'Naira withdrawals are available only to Naira Investment accounts.')
-        return redirect('crypto:wallet')
+        return redirect('investments:dashboard')
 
     raw_amount = request.POST.get('amount', '').strip()
     if not raw_amount:
@@ -254,8 +279,9 @@ def withdraw_investment_view(request):
 
     try:
         _verify_transaction_guard(request)
-        amount = Decimal(raw_amount)
-        transfer = initiate_withdrawal_transfer(request.user, amount)
+        amount = _parse_amount(raw_amount)
+        with transaction.atomic():
+            transfer = initiate_withdrawal_transfer(request.user, amount)
         messages.success(
             request,
             f'Withdrawal ₦{transfer.amount:,.2f} queued with status Processing (Ref: {transfer.reference}).',
@@ -269,9 +295,6 @@ def withdraw_investment_view(request):
 def history_view(request):
     transfers = list(
         InvestmentTransfer.objects.filter(user=request.user).select_related('investment')
-    )
-    crypto_txs = list(
-        CryptoTransaction.objects.filter(user=request.user).select_related('wallet')
     )
     interest_entries = list(
         LedgerEntry.objects.filter(user=request.user, entry_type=LedgerEntry.TYPE_INTEREST)
@@ -289,25 +312,8 @@ def history_view(request):
                 'amount_display': f'+₦{t.amount:,.2f}' if tx_type == 'deposit' else f'-₦{t.amount:,.2f}',
                 'is_credit': tx_type == 'deposit',
                 'status': t.status,
-                'status_display': t.get_status_display(),
+                'status_display': _status_display(t),
                 'created_at': t.created_at,
-            }
-        )
-
-    for c in crypto_txs:
-        kind = 'crypto_receive' if c.direction == CryptoTransaction.DIRECTION_RECEIVE else 'crypto_send'
-        amt_str = str(c.amount.normalize())
-        unified_items.append(
-            {
-                'kind': kind,
-                'category': 'crypto',
-                'title': f'Crypto Receive ({c.asset})' if kind == 'crypto_receive' else f'Crypto Send ({c.asset})',
-                'subtitle': f'{c.network} • {c.short_counterparty} • {c.short_tx_hash}',
-                'amount_display': f'+{amt_str} {c.asset}' if kind == 'crypto_receive' else f'-{amt_str} {c.asset}',
-                'is_credit': kind == 'crypto_receive',
-                'status': c.status,
-                'status_display': c.get_status_display(),
-                'created_at': c.created_at,
             }
         )
 
@@ -321,7 +327,7 @@ def history_view(request):
                 'amount_display': f'+₦{entry.amount:,.2f}',
                 'is_credit': True,
                 'status': entry.status,
-                'status_display': entry.get_status_display(),
+                'status_display': _status_display(entry),
                 'created_at': entry.created_at,
             }
         )
@@ -334,6 +340,5 @@ def history_view(request):
         {
             'items': unified_items,
             'transfers': transfers,
-            'crypto_txs': crypto_txs,
         },
     )

@@ -126,3 +126,29 @@ class InvestmentTransfer(models.Model):
 
     def __str__(self):
         return f'{self.reference} | {self.user.reg_no} | ₦{self.amount} | {self.get_status_display()}'
+
+
+class CompanyBankAccount(models.Model):
+    bank_name = models.CharField(max_length=120, blank=True)
+    account_name = models.CharField(max_length=150, default='DeThri Technologies Ltd')
+    account_number = models.CharField(max_length=20, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Company Bank Account'
+        verbose_name_plural = 'Company Bank Account'
+
+    @classmethod
+    def get_active(cls):
+        import os
+        obj = cls.objects.first()
+        if obj is None:
+            obj = cls.objects.create(
+                bank_name=os.environ.get('CORPORATE_BANK_NAME', ''),
+                account_name=os.environ.get('CORPORATE_ACCOUNT_NAME', 'DeThri Technologies Ltd'),
+                account_number=os.environ.get('CORPORATE_ACCOUNT_NUMBER', ''),
+            )
+        return obj
+
+    def __str__(self):
+        return f'{self.bank_name} - {self.account_number} ({self.account_name})'

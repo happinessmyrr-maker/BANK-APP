@@ -66,11 +66,11 @@
         {% include "partials/theme_btn.html" %}
         <select id="admin-queue-select" onchange="window.switchQueue(this.value)" aria-label="Select queue" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-dark-brown font-label text-label-md py-1.5 pl-3 pr-8 focus:border-dark-brown focus:ring-dark-brown">
           <option value="payments">Transfers ({{ pending_deposit_count }})</option>
-          <option value="crypto">Crypto ({{ pending_crypto_count }})</option>
           <option value="kyc">KYC ({{ pending_kyc_count }})</option>
           <option value="withdrawals">Withdrawals ({{ pending_withdrawal_count }})</option>
           <option value="users">Users ({{ total_users }})</option>
           <option value="chats">Support Chats ({{ chat_threads|length }})</option>
+          <option value="settings">Company Account</option>
         </select>
       </div>
     </header>
@@ -346,17 +346,44 @@
       {% include "partials/footer.html" %}
     </div>
 
+    <!-- Company Bank Account Settings Panel -->
+    <section id="panel-settings" class="queue-panel hidden bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm max-w-xl">
+      <h2 class="font-title text-title-lg text-light-on-surface mb-gutter-xs">Company Transfer Bank Account</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant mb-gutter-md">
+        This account is shown to users when they transfer funds for a savings plan.
+      </p>
+      <form method="post" class="flex flex-col gap-gutter-md">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_company_account">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Bank Name</span>
+          <input type="text" name="bank_name" value="{{ company_account.bank_name|default:'' }}" placeholder="e.g. GTBank" required class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Account Name</span>
+          <input type="text" name="account_name" value="{{ company_account.account_name|default:'' }}" placeholder="DeThri Technologies Ltd" required class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Account Number</span>
+          <input type="text" name="account_number" value="{{ company_account.account_number|default:'' }}" placeholder="0123456789" maxlength="20" required class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-body-md px-gutter-md py-gutter-sm tabular-nums">
+        </label>
+        <button type="submit" class="bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-sm rounded-md hover:bg-brown-hover self-start">
+          Save Company Account
+        </button>
+      </form>
+    </section>
+
   </main>
 </div>
 
 <script>
   window.adminQueueTitles = {
     payments: 'Transfers Queue',
-    crypto: 'Crypto Queue',
     kyc: 'KYC Queue',
     withdrawals: 'Withdrawals Queue',
-    users: 'Users & Wallets',
-    chats: 'User Support Chats'
+    users: 'Users & Savings',
+    chats: 'User Support Chats',
+    settings: 'Company Transfer Account'
   };
 
   window.switchQueue = function (key, btn) {

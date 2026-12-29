@@ -11,10 +11,6 @@ from plans.management.commands.seed_plans import ensure_default_plans
 
 @login_required
 def plans_list_view(request):
-    if request.user.investment_type == request.user.INVESTMENT_CRYPTO:
-        messages.info(request, 'Naira investment plans are available only to Naira Investment accounts.')
-        return redirect('crypto:wallet')
-
     plans = ensure_default_plans()
     plan_type = request.GET.get('type', 'all').lower()
 

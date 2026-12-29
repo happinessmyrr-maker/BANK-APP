@@ -299,57 +299,39 @@
         </section>
       </div>
 
-      <!-- RIGHT COLUMN: Live customer care chat -->
-      <aside aria-label="Live customer care chat" class="lg:col-span-5 bg-light-surface-container-lowest rounded-2xl border border-light-outline-variant shadow-sm flex flex-col overflow-hidden sticky top-4">
+      <!-- RIGHT COLUMN: WhatsApp Customer Care -->
+      <aside aria-label="WhatsApp Customer Care" class="lg:col-span-5 bg-light-surface-container-lowest rounded-2xl border border-light-outline-variant shadow-sm flex flex-col overflow-hidden sticky top-4">
         <div class="bg-dark-brown text-on-dark-brown p-gutter-md flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
             <div class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[20px]">support_agent</span>
             </div>
             <div>
-              <h2 class="font-headline text-title-md text-on-dark-brown">Live Customer Care</h2>
-              <p class="font-body text-body-sm text-light-on-primary-container">Chat with the DeThri support team</p>
+              <h2 class="font-headline text-title-md text-on-dark-brown">Customer Care</h2>
+              <p class="font-body text-body-sm text-light-on-primary-container">Chat with DeThri support on WhatsApp</p>
             </div>
           </div>
-          <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-gold font-label text-label-sm">Support</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-on-dark-brown font-label text-label-sm">WhatsApp</span>
         </div>
 
-        <div id="support-chat-log" class="p-gutter-md flex flex-col gap-gutter-sm max-h-[380px] overflow-y-auto bg-light-surface-container-low/40">
-          {% for msg in chat_messages %}
-          <div data-message-id="{{ msg.pk }}" class="flex flex-col {% if msg.sender_type == 'user' %}items-end{% else %}items-start{% endif %}">
-            <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
-              {% if msg.sender_type == 'user' %}You{% elif msg.sender_type == 'admin' %}Customer Care{% else %}DeThri Assistant{% endif %}
-            </span>
-            <div class="max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line {% if msg.sender_type == 'user' %}bg-dark-brown text-on-dark-brown{% elif msg.sender_type == 'admin' %}bg-gold text-on-gold{% else %}bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface{% endif %}">{{ msg.message }}</div>
-          </div>
-          {% endfor %}
+        <div class="p-gutter-lg flex flex-col gap-gutter-md">
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Need help with your account, savings plans, deposits, or withdrawals? Reach our support team directly on WhatsApp for fast assistance.
+          </p>
+          <a href="https://wa.me/2348000000000?text=Hello%20DeThri%20Support%2C%20I%20need%20help%20with%20my%20account."
+             target="_blank"
+             rel="noopener noreferrer"
+             class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-label text-label-lg px-gutter-lg py-gutter-md shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+            <span>Chat on WhatsApp</span>
+          </a>
         </div>
-
-        <p id="support-chat-status" role="status" aria-live="polite" class="px-gutter-md py-gutter-xs font-body text-body-sm text-light-on-surface-variant">
-          Connecting to customer care…
-        </p>
-
-        <div class="px-gutter-md py-gutter-xs border-t border-light-outline-variant">
-          <p class="font-label text-label-sm text-light-on-surface-variant mb-1">Quick FAQ — instant assistant answers</p>
-          <div class="flex items-center gap-1.5 overflow-x-auto">
-            <button type="button" onclick="window.askSupportBot('What are the savings plan rates?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Plans &amp; Rates</button>
-            <button type="button" onclick="window.askSupportBot('What is the minimum investment in Naira and Dollar?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Min Invest</button>
-            <button type="button" onclick="window.askSupportBot('Tell me about crypto wallets and fees')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Crypto Info</button>
-            <button type="button" onclick="window.askSupportBot('How does KYC and 4 hour password lock work?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">KYC &amp; Security</button>
-          </div>
-        </div>
-
-        <form id="support-chat-form" method="post" action="{% url 'accounts:support_chat' %}" onsubmit="return window.sendSupportChat(event)" class="p-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm">
-          {% csrf_token %}
-          <input id="support-chat-input" type="text" name="message" maxlength="2000" required placeholder="Describe your issue for customer care..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
-          <button id="support-chat-send" type="submit" class="px-gutter-md py-gutter-sm rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover shrink-0">Send</button>
-        </form>
       </aside>
 
     </div>
   </main>
 
-  <div class="pb-[76px]">
+  <div class="mt-auto pb-[76px]">
     {% include "partials/footer.html" %}
   </div>
 
@@ -570,77 +552,5 @@
     log.scrollTop = log.scrollHeight;
   };
 
-  window.askSupportBot = function (question) {
-    var inp = document.getElementById('support-chat-input');
-    if (!inp) return;
-    inp.value = question;
-    window.sendSupportChat({ preventDefault: function () {} }, 'faq');
-  };
-
-  window.sendSupportChat = async function (ev, mode) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    var inp = document.getElementById('support-chat-input');
-    var msg = (inp.value || '').trim();
-    if (!msg) return false;
-    var status = document.getElementById('support-chat-status');
-    var sendButton = document.getElementById('support-chat-send');
-    sendButton.disabled = true;
-    try {
-      var res = await fetch('{% url "accounts:support_chat" %}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf(), 'X-Requested-With': 'XMLHttpRequest' },
-        body: JSON.stringify({ message: msg, mode: mode || 'support' })
-      });
-      var data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Unable to send your message.');
-      }
-      inp.value = '';
-      data.messages.forEach(function (m) {
-        window.appendChatBubble(m.sender_type, m.message, m.id, m.sender_name);
-      });
-      if (status) status.textContent = mode === 'faq'
-        ? 'Quick answer from the DeThri Assistant.'
-        : 'Message sent to customer care. New replies will appear here.';
-    } catch (error) {
-      if (status) status.textContent = error.message || 'Message was not sent. Please try again.';
-    } finally {
-      sendButton.disabled = false;
-    }
-    return false;
-  };
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var log = document.getElementById('support-chat-log');
-    var status = document.getElementById('support-chat-status');
-    if (!log) return;
-    log.scrollTop = log.scrollHeight;
-    var lastMessage = log.lastElementChild;
-    var cursor = lastMessage ? Number(lastMessage.dataset.messageId) : 0;
-
-    async function pollSupportChat() {
-      try {
-        var response = await fetch('{% url "accounts:support_chat_updates" %}?after=' + cursor, {
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-          cache: 'no-store'
-        });
-        var data = await response.json();
-        if (!response.ok || !data.ok) {
-          throw new Error(data.error || 'Support chat is temporarily unavailable.');
-        }
-        data.messages.forEach(function (message) {
-          window.appendChatBubble(message.sender_type, message.message, message.id, message.sender_name);
-          cursor = Math.max(cursor, message.id);
-        });
-        if (status) status.textContent = 'Your messages go directly to customer care. Replies appear here automatically.';
-      } catch (error) {
-        if (status) status.textContent = 'Connection interrupted. Reconnecting to customer care…';
-      } finally {
-        window.setTimeout(pollSupportChat, document.hidden ? 10000 : 3000);
-      }
-    }
-
-    pollSupportChat();
-  });
 </script>
 {% endblock %}

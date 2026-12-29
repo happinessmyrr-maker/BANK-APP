@@ -8,10 +8,8 @@ from django.utils import timezone
 
 class User(AbstractUser):
     INVESTMENT_NAIRA = 'naira'
-    INVESTMENT_CRYPTO = 'crypto'
     INVESTMENT_TYPE_CHOICES = [
-        (INVESTMENT_NAIRA, 'Naira Investment'),
-        (INVESTMENT_CRYPTO, 'Crypto Investment'),
+        (INVESTMENT_NAIRA, 'Naira Savings'),
     ]
 
     ROLE_CUSTOMER = 'customer'
@@ -99,11 +97,6 @@ class User(AbstractUser):
     @property
     def is_operations_staff(self):
         return self.is_staff or self.role in {self.ROLE_ADMIN, self.ROLE_COMPLIANCE}
-
-    @property
-    def primary_wallet_address(self):
-        wallet = self.crypto_wallets.filter(is_primary=True).first() or self.crypto_wallets.first()
-        return wallet.address if wallet else ''
 
     @property
     def has_transaction_pin(self):

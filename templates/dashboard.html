@@ -94,7 +94,7 @@
           <p id="hero-balance-value"
              data-raw="₦{{ investment_balance|floatformat:2 }}"
              class="font-display text-display-lg-mobile text-on-dark-brown tabular-nums">₦{{ investment_balance|floatformat:2 }}</p>
-          <p class="font-body text-body-sm text-light-on-primary-container mt-0.5">Min investment: ₦{{ min_invest_ngn|floatformat:0 }} (${{ min_invest_usd }} USD equivalent)</p>
+          <p class="font-body text-body-sm text-light-on-primary-container mt-0.5">Min investment: ₦{{ min_invest_ngn|floatformat:0 }}</p>
         </div>
 
         <div class="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-primary-container">
@@ -297,7 +297,7 @@
     </div>
   </main>
 
-  <div class="pb-[76px]">
+  <div class="mt-auto pb-[76px]">
     {% include "partials/footer.html" %}
   </div>
 
@@ -329,7 +329,6 @@
           <span class="font-label text-label-md text-light-on-surface">Currency</span>
           <select id="fund-currency-select" name="currency" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
             <option value="NGN">Naira (₦) — Min ₦5,000</option>
-            <option value="USD">Dollar ($) — Min ${{ min_invest_usd }}</option>
           </select>
         </label>
       </div>
@@ -392,8 +391,6 @@
   window.dethriBalancesVisible = true;
   window.dethriAvailablePrincipal = parseFloat('{{ total_principal_available|default:"0" }}') || 0;
   window.dethriMinNgn = parseFloat('{{ min_invest_ngn|default:"5000" }}') || 5000;
-  window.dethriMinUsd = parseFloat('{{ min_invest_usd|default:"3.09" }}') || 3.09;
-  window.dethriNgnPerUsd = parseFloat('{{ ngn_per_usd|default:"1620" }}') || 1620;
 
   window.toggleBalanceVisibility = function () {
     window.dethriBalancesVisible = !window.dethriBalancesVisible;
@@ -414,23 +411,16 @@
 
   window.checkFundValidation = function () {
     var src = document.getElementById('fund-source-select').value;
-    var cur = document.getElementById('fund-currency-select').value;
     var amt = parseFloat(document.getElementById('fund-amount-input').value);
     var errEl = document.getElementById('fund-error-msg');
     if (isNaN(amt)) { errEl.classList.add('hidden'); return true; }
 
-    var ngnAmt = cur === 'USD' ? amt * window.dethriNgnPerUsd : amt;
-    if (cur === 'USD' && amt < window.dethriMinUsd) {
-      errEl.textContent = 'Minimum investment is $' + window.dethriMinUsd.toFixed(2) + ' USD (equivalent of ₦5,000.00).';
+    if (amt < window.dethriMinNgn) {
+      errEl.textContent = 'Minimum investment is ₦5,000.00.';
       errEl.classList.remove('hidden');
       return false;
     }
-    if (cur === 'NGN' && amt < window.dethriMinNgn) {
-      errEl.textContent = 'Minimum investment is ₦5,000.00 ($' + window.dethriMinUsd.toFixed(2) + ' USD equivalent).';
-      errEl.classList.remove('hidden');
-      return false;
-    }
-    if (src === 'balance' && ngnAmt > window.dethriAvailablePrincipal) {
+    if (src === 'balance' && amt > window.dethriAvailablePrincipal) {
       errEl.textContent = 'Insufficient balance. Available investment balance is ₦' + window.dethriAvailablePrincipal.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '.';
       errEl.classList.remove('hidden');
       return false;

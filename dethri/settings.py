@@ -27,7 +27,6 @@ INSTALLED_APPS = [
     'accounts',
     'plans',
     'investments',
-    'crypto',
     'ledger',
     'payouts',
 ]
@@ -89,6 +88,7 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+            'CONN_MAX_AGE': 60,
         }
     }
 
@@ -136,3 +136,7 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'DeThri Security <no-r
 
 MIN_INVEST_NGN = 5000
 PASSWORD_CHANGE_LOCK_HOURS = 4
+
+# Google OAuth2
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')

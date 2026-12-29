@@ -5,13 +5,12 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from crypto.models import NGN_PER_USD
 from investments.models import InvestmentTransfer, UserInvestment
 from ledger.models import LedgerEntry
 from plans.models import SavingsPlan
 
 MIN_INVEST_NGN = Decimal(str(getattr(settings, 'MIN_INVEST_NGN', 5000))).quantize(Decimal('0.01'))
-MIN_INVEST_USD = (MIN_INVEST_NGN / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_CEILING)
+NGN_PER_USD = Decimal(str(getattr(settings, 'NGN_PER_USD', '1500')))
 
 
 def _new_ref(prefix: str) -> str:
@@ -33,7 +32,7 @@ def initiate_investment_transfer(
     title: str,
     amount: Decimal,
     duration_days: int = 90,
-    investment: UserInvestment = None,
+    investment: UserInvestment | None = None,
     funding_source: str = 'deposit',
 ):
     """Create/select a UserInvestment and record an account transfer starting in Processing status."""
@@ -50,21 +49,26 @@ def initiate_investment_transfer(
         )
 
     if funding_source == 'balance':
-        total_available = sum(
-            (inv.principal for inv in UserInvestment.objects.select_for_update().filter(user=user)),
-            Decimal('0.00'),
-        )
+        sources = list(UserInvestment.objects.select_for_update().filter(user=user).order_by('pk'))
+        total_available = sum((inv.principal for inv in sources), Decimal('0.00'))
         if total_available < amount:
             raise ValueError(f'Insufficient balance. Available investment balance: ₦{total_available:,.2f}.')
 
         remaining = amount
-        for inv_src in UserInvestment.objects.select_for_update().filter(user=user, principal__gt=0):
+        for inv_src in sources:
             if remaining <= 0:
                 break
+            if inv_src.principal <= 0:
+                continue
             take = min(inv_src.principal, remaining)
             inv_src.principal -= take
             inv_src.save(update_fields=['principal'])
             remaining -= take
+
+        # The target may also have been a source. Reload it so the deduction
+        # is not overwritten by the old principal when we add the amount.
+        if investment is not None:
+            investment.refresh_from_db()
 
     if investment is None:
         investment = UserInvestment.objects.create(
@@ -116,32 +120,30 @@ def initiate_investment_transfer(
 
 
 @transaction.atomic
-def initiate_withdrawal_transfer(user, amount: Decimal, investment: UserInvestment = None):
+def initiate_withdrawal_transfer(user, amount: Decimal, investment: UserInvestment | None = None):
     """Request a withdrawal to user's verified bank account (starts as Processing)."""
     _ensure_transactions_unlocked(user)
 
     if amount <= 0:
         raise ValueError('Withdrawal amount must be greater than zero.')
 
-    total_available = sum(
-        (inv.principal for inv in UserInvestment.objects.select_for_update().filter(user=user)),
-        Decimal('0.00'),
-    )
+    sources = list(UserInvestment.objects.select_for_update().filter(user=user).order_by('pk'))
+    total_available = sum((inv.principal for inv in sources), Decimal('0.00'))
     if total_available < amount:
         raise ValueError(f'Insufficient balance. Available investment balance: ₦{total_available:,.2f}.')
 
     if investment is None:
-        investment = (
-            UserInvestment.objects.select_for_update()
-            .filter(user=user, principal__gte=amount)
-            .first()
-            or UserInvestment.objects.select_for_update().filter(user=user, principal__gt=0).first()
+        investment = next(
+            (inv for inv in sources if inv.principal >= amount),
+            next((inv for inv in sources if inv.principal > 0), None),
         )
 
     remaining = amount
-    for inv in UserInvestment.objects.select_for_update().filter(user=user, principal__gt=0):
+    for inv in sources:
         if remaining <= 0:
             break
+        if inv.principal <= 0:
+            continue
         take = min(inv.principal, remaining)
         inv.principal -= take
         inv.save(update_fields=['principal'])
@@ -176,12 +178,16 @@ def initiate_withdrawal_transfer(user, amount: Decimal, investment: UserInvestme
 @transaction.atomic
 def complete_investment_transfer(transfer_id: int):
     """Transition an InvestmentTransfer from Processing -> Complete and activate/credit principal."""
-    transfer = InvestmentTransfer.objects.select_for_update().select_related('investment').get(pk=transfer_id)
+    # No select_related here: PostgreSQL cannot lock the nullable side of a join.
+    transfer = InvestmentTransfer.objects.select_for_update().get(pk=transfer_id)
     if transfer.status == InvestmentTransfer.STATUS_COMPLETE:
         return transfer
+    if transfer.status != InvestmentTransfer.STATUS_PROCESSING:
+        raise ValueError('Only a processing transfer can be completed.')
 
-    if transfer.transfer_type == InvestmentTransfer.TYPE_DEPOSIT and transfer.investment_id:
-        inv = UserInvestment.objects.select_for_update().get(pk=transfer.investment_id)
+    linked = transfer.investment
+    if transfer.transfer_type == InvestmentTransfer.TYPE_DEPOSIT and linked is not None:
+        inv = UserInvestment.objects.select_for_update().get(pk=linked.pk)
         inv.principal += transfer.amount
         if inv.status == UserInvestment.STATUS_PROCESSING:
             inv.status = UserInvestment.STATUS_ACTIVE

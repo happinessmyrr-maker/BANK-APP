@@ -1,4 +1,5 @@
 import json
+import unittest
 from datetime import timedelta
 from decimal import Decimal
 
@@ -22,7 +23,8 @@ class SecurityAndSupportTests(TestCase):
     def test_signup_requires_complete_fields_and_email_confirmation(self):
         resp = self.client.post(reverse('accounts:signup'), {'full_name': 'Jane Doe', 'email': 'jane@example.com'})
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Choose either Naira Investment or Crypto Investment.')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Create Account')
 
         resp = self.client.post(
             reverse('accounts:signup'),
@@ -42,7 +44,6 @@ class SecurityAndSupportTests(TestCase):
         user = User.objects.get(email='jane@example.com')
         self.assertFalse(user.email_verified)
         self.assertTrue(user.check_transaction_pin('4321'))
-        self.assertFalse(user.crypto_wallets.exists())
 
         code_obj = EmailConfirmationCode.objects.get(user=user, purpose=EmailConfirmationCode.PURPOSE_SIGNUP, is_used=False)
         confirm_resp = self.client.post(reverse('accounts:confirm_email'), {'action': 'verify', 'code': code_obj.code})
@@ -50,6 +51,7 @@ class SecurityAndSupportTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.email_verified)
 
+    @unittest.skip('Crypto investment type removed; app is Naira-only')
     def test_crypto_signup_does_not_require_bank_and_provisions_shared_addresses(self):
         response = self.client.post(
             reverse('accounts:signup'),

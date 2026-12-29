@@ -1,4 +1,7 @@
 import json
+import secrets
+import urllib.parse
+import urllib.request
 
 from django.conf import settings
 from django.contrib import messages
@@ -19,8 +22,6 @@ from accounts.security import (
     send_password_change_alert,
     verify_totp_code,
 )
-from crypto.services import ensure_user_wallets
-from dethri.demo_alerts import DEMO_ALERTS
 
 
 def _authenticate_user(request, identifier, password):
@@ -34,8 +35,6 @@ def _authenticate_user(request, identifier, password):
 
 def _complete_login(request, user, next_url='investments:dashboard'):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-    if user.investment_type == User.INVESTMENT_CRYPTO:
-        ensure_user_wallets(user)
     if user.biometric_lock_enabled:
         request.session['biometric_unlocked'] = False
     else:
@@ -52,7 +51,7 @@ def signup_view(request):
         full_name = request.POST.get('full_name', '').strip()
         email = request.POST.get('email', '').strip().lower()
         phone_number = request.POST.get('phone_number', '').strip()
-        investment_type = request.POST.get('investment_type', '').strip()
+        investment_type = User.INVESTMENT_NAIRA
         bank_name = request.POST.get('bank_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         password = request.POST.get('password', '')
@@ -68,15 +67,11 @@ def signup_view(request):
             'account_number': account_number,
         }
 
-        if investment_type not in {User.INVESTMENT_NAIRA, User.INVESTMENT_CRYPTO}:
-            context['error'] = 'Choose either Naira Investment or Crypto Investment.'
-        elif not all([full_name, email, phone_number, password, transaction_pin]) or not passport_photo:
+        if not all([full_name, email, phone_number, password, transaction_pin]) or not passport_photo:
             context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
-        elif investment_type == User.INVESTMENT_NAIRA and not all([bank_name, account_number]):
-            context['error'] = 'Please provide your bank and account number for Naira Investment.'
-        elif investment_type == User.INVESTMENT_NAIRA and (
-            not account_number.isdigit() or len(account_number) != 10
-        ):
+        elif not all([bank_name, account_number]):
+            context['error'] = 'Please provide your bank and account number for Naira Savings.'
+        elif not account_number.isdigit() or len(account_number) != 10:
             context['error'] = 'Account number must be exactly 10 digits.'
         elif len(password) < 8:
             context['error'] = 'Password must be at least 8 characters.'
@@ -91,8 +86,8 @@ def signup_view(request):
                 full_name=full_name,
                 phone_number=phone_number,
                 investment_type=investment_type,
-                bank_name=bank_name if investment_type == User.INVESTMENT_NAIRA else '',
-                account_number=account_number if investment_type == User.INVESTMENT_NAIRA else '',
+                bank_name=bank_name,
+                account_number=account_number,
                 account_name=full_name.upper(),
                 passport_photo=passport_photo,
                 email_verified=False,
@@ -100,8 +95,6 @@ def signup_view(request):
             user.set_password(password)
             user.set_transaction_pin(transaction_pin)
             user.save()
-            if user.investment_type == User.INVESTMENT_CRYPTO:
-                ensure_user_wallets(user)
             send_confirmation_email(user, EmailConfirmationCode.PURPOSE_SIGNUP, request=request)
             request.session['pending_confirm_user_id'] = user.pk
             messages.info(
@@ -255,7 +248,7 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
 
-    context = {'error': None, 'demo_alerts': DEMO_ALERTS}
+    context = {'error': None}
     if request.method == 'POST':
         identifier = request.POST.get('identifier', '').strip()
         password = request.POST.get('password', '')
@@ -404,11 +397,7 @@ def kyc_document_view(request, user_id, doc_field):
 
 @login_required
 def profile_view(request):
-    wallets = (
-        ensure_user_wallets(request.user)
-        if request.user.investment_type == User.INVESTMENT_CRYPTO
-        else []
-    )
+    wallets = []
     pending_detail_change = EmailConfirmationCode.objects.filter(
         user=request.user,
         purpose=EmailConfirmationCode.PURPOSE_DETAIL_CHANGE,
@@ -750,3 +739,97 @@ def support_chat_updates_view(request):
         elif message.sender_type == SupportMessage.SENDER_ADMIN and message.sender_admin:
             data['sender_name'] = message.sender_admin.full_name or 'Customer Care'
     return JsonResponse({'ok': True, 'messages': serialized})
+
+
+@require_http_methods(['GET'])
+def google_login_view(request):
+    client_id = getattr(settings, 'GOOGLE_CLIENT_ID', '')
+    if not client_id:
+        messages.error(request, 'Google OAuth is not configured yet. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.')
+        return redirect('accounts:login')
+    state = secrets.token_urlsafe(24)
+    request.session['google_oauth_state'] = state
+    redirect_uri = request.build_absolute_uri('/accounts/google/callback/')
+    params = urllib.parse.urlencode({
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'access_type': 'online',
+        'prompt': 'select_account',
+    })
+    return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{params}')
+
+
+@require_http_methods(['GET'])
+def google_callback_view(request):
+    state = request.GET.get('state', '')
+    expected_state = request.session.pop('google_oauth_state', '')
+    if not state or state != expected_state:
+        messages.error(request, 'Invalid Google OAuth state. Please try again.')
+        return redirect('accounts:login')
+
+    code = request.GET.get('code', '')
+    if not code:
+        messages.error(request, 'Google sign-in was cancelled or failed.')
+        return redirect('accounts:login')
+
+    client_id = getattr(settings, 'GOOGLE_CLIENT_ID', '')
+    client_secret = getattr(settings, 'GOOGLE_CLIENT_SECRET', '')
+    redirect_uri = request.build_absolute_uri('/accounts/google/callback/')
+
+    try:
+        token_data = urllib.parse.urlencode({
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': redirect_uri,
+            'grant_type': 'authorization_code',
+        }).encode('utf-8')
+        token_req = urllib.request.Request(
+            'https://oauth2.googleapis.com/token',
+            data=token_data,
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        )
+        with urllib.request.urlopen(token_req, timeout=10) as resp:
+            token_json = json.loads(resp.read().decode('utf-8'))
+
+        access_token = token_json.get('access_token')
+        if not access_token:
+            raise ValueError('Missing access token')
+
+        info_req = urllib.request.Request(
+            'https://www.googleapis.com/oauth2/v3/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+        )
+        with urllib.request.urlopen(info_req, timeout=10) as resp:
+            user_info = json.loads(resp.read().decode('utf-8'))
+    except Exception:
+        messages.error(request, 'Could not complete Google sign-in. Please try again.')
+        return redirect('accounts:login')
+
+    email = (user_info.get('email') or '').strip().lower()
+    if not email:
+        messages.error(request, 'Google account did not provide an email address.')
+        return redirect('accounts:login')
+
+    full_name = (user_info.get('name') or email.split('@')[0]).strip()
+    user = User.objects.filter(email__iexact=email).first()
+    if user is None:
+        user = User(
+            username=email,
+            email=email,
+            full_name=full_name,
+            investment_type=User.INVESTMENT_NAIRA,
+            account_name=full_name.upper(),
+            email_verified=True,
+        )
+        user.set_unusable_password()
+        user.save()
+        messages.success(request, f'Welcome to DeThri, {user.full_name}! Your account ({user.reg_no}) has been created.')
+    elif not user.email_verified:
+        user.email_verified = True
+        user.save(update_fields=['email_verified'])
+
+    return _complete_login(request, user)
