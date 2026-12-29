@@ -13,7 +13,7 @@ if os.environ.get('VERCEL') != '1' and os.environ.get('DJANGO_DEBUG') != '0':
 from django.core.exceptions import ImproperlyConfigured
 
 
-DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
+DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '0'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 if not SECRET_KEY:
     if not DEBUG:
