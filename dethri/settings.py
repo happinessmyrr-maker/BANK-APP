@@ -27,7 +27,13 @@ INSTALLED_APPS = [
     'accounts',
     'plans',
     'investments',
+<<<<<<< HEAD
     'ledger',
+=======
+    'crypto',
+    'ledger',
+    'payments',
+>>>>>>> ea32552 (MAIN)
     'payouts',
 ]
 
@@ -88,7 +94,10 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+<<<<<<< HEAD
             'CONN_MAX_AGE': 60,
+=======
+>>>>>>> ea32552 (MAIN)
         }
     }
 
@@ -119,8 +128,19 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+<<<<<<< HEAD
 DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
+=======
+# Platform configuration
+DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
+SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
+PAYSTACK_SECRET_KEY = os.environ.get('PAYSTACK_SECRET_KEY', '')
+
+CORPORATE_BANK_NAME = os.environ.get('CORPORATE_BANK_NAME', 'Providus Bank')
+CORPORATE_ACCOUNT_NAME = os.environ.get('CORPORATE_ACCOUNT_NAME', 'DeThri Technologies Ltd')
+CORPORATE_ACCOUNT_NUMBER = os.environ.get('CORPORATE_ACCOUNT_NUMBER', '5401928374')
+>>>>>>> ea32552 (MAIN)
 
 # Email configuration
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
@@ -136,7 +156,10 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'DeThri Security <no-r
 
 MIN_INVEST_NGN = 5000
 PASSWORD_CHANGE_LOCK_HOURS = 4
+<<<<<<< HEAD
 
 # Google OAuth2
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
+=======
+>>>>>>> ea32552 (MAIN)

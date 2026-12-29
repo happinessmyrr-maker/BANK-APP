@@ -1,4 +1,5 @@
 import json
+<<<<<<< HEAD
 import secrets
 import urllib.parse
 import urllib.request
@@ -13,6 +14,17 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidd
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
+=======
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+>>>>>>> ea32552 (MAIN)
 
 from accounts.chatbot import generate_bot_reply
 from accounts.models import EmailConfirmationCode, KYCProfile, SupportMessage, User
@@ -22,6 +34,11 @@ from accounts.security import (
     send_password_change_alert,
     verify_totp_code,
 )
+<<<<<<< HEAD
+=======
+from crypto.services import ensure_user_wallets
+from dethri.demo_alerts import DEMO_ALERTS
+>>>>>>> ea32552 (MAIN)
 
 
 def _authenticate_user(request, identifier, password):
@@ -35,6 +52,10 @@ def _authenticate_user(request, identifier, password):
 
 def _complete_login(request, user, next_url='investments:dashboard'):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+<<<<<<< HEAD
+=======
+    ensure_user_wallets(user)
+>>>>>>> ea32552 (MAIN)
     if user.biometric_lock_enabled:
         request.session['biometric_unlocked'] = False
     else:
@@ -51,7 +72,10 @@ def signup_view(request):
         full_name = request.POST.get('full_name', '').strip()
         email = request.POST.get('email', '').strip().lower()
         phone_number = request.POST.get('phone_number', '').strip()
+<<<<<<< HEAD
         investment_type = User.INVESTMENT_NAIRA
+=======
+>>>>>>> ea32552 (MAIN)
         bank_name = request.POST.get('bank_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         password = request.POST.get('password', '')
@@ -62,15 +86,23 @@ def signup_view(request):
             'full_name': full_name,
             'email': email,
             'phone_number': phone_number,
+<<<<<<< HEAD
             'investment_type': investment_type,
+=======
+>>>>>>> ea32552 (MAIN)
             'bank_name': bank_name,
             'account_number': account_number,
         }
 
+<<<<<<< HEAD
         if not all([full_name, email, phone_number, password, transaction_pin]) or not passport_photo:
             context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
         elif not all([bank_name, account_number]):
             context['error'] = 'Please provide your bank and account number for Naira Savings.'
+=======
+        if not all([full_name, email, phone_number, bank_name, account_number, password, transaction_pin]) or not passport_photo:
+            context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
+>>>>>>> ea32552 (MAIN)
         elif not account_number.isdigit() or len(account_number) != 10:
             context['error'] = 'Account number must be exactly 10 digits.'
         elif len(password) < 8:
@@ -85,7 +117,10 @@ def signup_view(request):
                 email=email,
                 full_name=full_name,
                 phone_number=phone_number,
+<<<<<<< HEAD
                 investment_type=investment_type,
+=======
+>>>>>>> ea32552 (MAIN)
                 bank_name=bank_name,
                 account_number=account_number,
                 account_name=full_name.upper(),
@@ -95,6 +130,10 @@ def signup_view(request):
             user.set_password(password)
             user.set_transaction_pin(transaction_pin)
             user.save()
+<<<<<<< HEAD
+=======
+            ensure_user_wallets(user)
+>>>>>>> ea32552 (MAIN)
             send_confirmation_email(user, EmailConfirmationCode.PURPOSE_SIGNUP, request=request)
             request.session['pending_confirm_user_id'] = user.pk
             messages.info(
@@ -164,6 +203,7 @@ def confirm_email_token_view(request, token):
     return _complete_login(request, user)
 
 
+<<<<<<< HEAD
 def password_reset_request_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
@@ -244,11 +284,17 @@ def password_reset_confirm_view(request, token):
     return render(request, 'password_reset_confirm.html', {'error': error})
 
 
+=======
+>>>>>>> ea32552 (MAIN)
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
 
+<<<<<<< HEAD
     context = {'error': None}
+=======
+    context = {'error': None, 'demo_alerts': DEMO_ALERTS}
+>>>>>>> ea32552 (MAIN)
     if request.method == 'POST':
         identifier = request.POST.get('identifier', '').strip()
         password = request.POST.get('password', '')
@@ -397,7 +443,11 @@ def kyc_document_view(request, user_id, doc_field):
 
 @login_required
 def profile_view(request):
+<<<<<<< HEAD
     wallets = []
+=======
+    wallets = ensure_user_wallets(request.user)
+>>>>>>> ea32552 (MAIN)
     pending_detail_change = EmailConfirmationCode.objects.filter(
         user=request.user,
         purpose=EmailConfirmationCode.PURPOSE_DETAIL_CHANGE,
@@ -542,13 +592,23 @@ def profile_view(request):
         welcome = SupportMessage.objects.create(
             user=request.user,
             sender_type=SupportMessage.SENDER_BOT,
+<<<<<<< HEAD
             message='Welcome to DeThri Customer Care. Send us a message about your issue and our support team will reply in this chat.',
+=======
+            message=generate_bot_reply(request.user, 'help'),
+>>>>>>> ea32552 (MAIN)
             is_read_by_admin=True,
         )
         chat_messages = [welcome]
 
     context = {
         'wallets': wallets,
+<<<<<<< HEAD
+=======
+        'corporate_bank_name': settings.CORPORATE_BANK_NAME,
+        'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
+        'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
+>>>>>>> ea32552 (MAIN)
         'pending_detail_change': pending_detail_change,
         'chat_messages': chat_messages,
     }
@@ -618,12 +678,17 @@ def biometric_unlock_view(request):
 @login_required
 @require_POST
 def support_chat_view(request):
+<<<<<<< HEAD
     """Send a customer-care message or request an explicit quick FAQ answer."""
+=======
+    """Save user inquiry, generate project-informed bot reply, and persist for admin visibility."""
+>>>>>>> ea32552 (MAIN)
     is_json = request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     if request.content_type == 'application/json':
         try:
             payload = json.loads(request.body.decode('utf-8') or '{}')
         except json.JSONDecodeError:
+<<<<<<< HEAD
             return JsonResponse({'ok': False, 'error': 'Invalid message request.'}, status=400)
         msg_text = str(payload.get('message', '')).strip()
         target_user_id = payload.get('user_id')
@@ -677,10 +742,37 @@ def support_chat_view(request):
                 message=generate_bot_reply(request.user, msg_text),
                 is_read_by_admin=True,
             ))
+=======
+            payload = {}
+        msg_text = str(payload.get('message', '')).strip()
+    else:
+        msg_text = request.POST.get('message', '').strip()
+
+    if not msg_text:
+        if is_json:
+            return JsonResponse({'ok': False, 'error': 'Please enter your question.'}, status=400)
+        messages.error(request, 'Please type a message before sending.')
+        return redirect('accounts:profile')
+
+    user_msg = SupportMessage.objects.create(
+        user=request.user,
+        sender_type=SupportMessage.SENDER_USER,
+        message=msg_text,
+        is_read_by_admin=False,
+    )
+    bot_text = generate_bot_reply(request.user, msg_text)
+    bot_msg = SupportMessage.objects.create(
+        user=request.user,
+        sender_type=SupportMessage.SENDER_BOT,
+        message=bot_text,
+        is_read_by_admin=True,
+    )
+>>>>>>> ea32552 (MAIN)
 
     if is_json:
         return JsonResponse({
             'ok': True,
+<<<<<<< HEAD
             'messages': [_serialize_support_message(message) for message in response_messages],
         })
 
@@ -833,3 +925,22 @@ def google_callback_view(request):
         user.save(update_fields=['email_verified'])
 
     return _complete_login(request, user)
+=======
+            'messages': [
+                {
+                    'id': user_msg.pk,
+                    'sender_type': user_msg.sender_type,
+                    'message': user_msg.message,
+                    'created_at': timezone.localtime(user_msg.created_at).strftime('%H:%M'),
+                },
+                {
+                    'id': bot_msg.pk,
+                    'sender_type': bot_msg.sender_type,
+                    'message': bot_msg.message,
+                    'created_at': timezone.localtime(bot_msg.created_at).strftime('%H:%M'),
+                },
+            ],
+        })
+
+    return redirect('accounts:profile')
+>>>>>>> ea32552 (MAIN)

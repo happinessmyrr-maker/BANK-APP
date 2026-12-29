@@ -10,6 +10,11 @@ urlpatterns = [
     path('', include('investments.urls')),
     path('accounts/', include('accounts.urls')),
     path('plans/', include('plans.urls')),
+<<<<<<< HEAD
+=======
+    path('crypto/', include('crypto.urls')),
+    path('payments/', include('payments.urls')),
+>>>>>>> ea32552 (MAIN)
     path('manage/', include('payouts.urls')),
 ]
 

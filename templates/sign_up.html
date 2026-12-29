@@ -57,13 +57,18 @@
           class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-md py-gutter-sm tabular-nums focus:border-dark-brown focus:ring-dark-brown">
       </label>
 
+<<<<<<< HEAD
       <input type="hidden" name="investment_type" value="naira">
 
       <div id="signup-bank-fields" class="grid grid-cols-2 gap-gutter-sm">
+=======
+      <div class="grid grid-cols-2 gap-gutter-sm">
+>>>>>>> ea32552 (MAIN)
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface">Bank</span>
           <select id="su-bank" name="bank_name" required
             class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
+<<<<<<< HEAD
             <option value="" {% if not form_data.bank_name %}selected{% endif %}>Choose bank</option>
             <option value="GTBank" {% if form_data.bank_name == "GTBank" %}selected{% endif %}>GTBank</option>
 
@@ -74,6 +79,18 @@
             <option value="UBA" {% if form_data.bank_name == "UBA" %}selected{% endif %}>UBA</option>
             <option value="Kuda" {% if form_data.bank_name == "Kuda" %}selected{% endif %}>Kuda</option>
             <option value="Opay" {% if form_data.bank_name == "Opay" %}selected{% endif %}>Opay</option>
+=======
+
+            <option value="GTBank" {% if form_data.bank_name=='GTBank' %}selected{% endif %}>GTBank</option>
+
+            <option value="Access Bank" {% if form_data.bank_name=='Access Bank' %}selected{% endif %}>Access Bank
+            </option>
+            <option value="Zenith Bank" {% if form_data.bank_name=='Zenith Bank' %}selected{% endif %}>Zenith Bank
+            </option>
+            <option value="UBA" {% if form_data.bank_name=='UBA' %}selected{% endif %}>UBA</option>
+            <option value="Kuda" {% if form_data.bank_name=='Kuda' %}selected{% endif %}>Kuda</option>
+            <option value="Opay" {% if form_data.bank_name=='Opay' %}selected{% endif %}>Opay</option>
+>>>>>>> ea32552 (MAIN)
           </select>
         </label>
 
@@ -124,7 +141,11 @@
 
   <div class="pt-gutter-lg">
     <p class="font-body text-body-sm text-light-on-surface-variant text-center pb-gutter-md">
+<<<<<<< HEAD
       Your account will show the wallet type selected above. We also send an email confirmation.
+=======
+      Assigns Reg No, USDT/BTC/ETH/SOL wallets &amp; sends email confirmation.
+>>>>>>> ea32552 (MAIN)
     </p>
     {% include "partials/footer.html" %}
   </div>
@@ -137,4 +158,33 @@
     var name = (document.getElementById('su-name').value || '').trim();
     var email = (document.getElementById('su-email').value || '').trim();
     var phone = (document.getElementById('su-phone').value || '').trim();
+<<<<<<< HEAD
+=======
+    var acct = (document.getElementById('su-acct').value || '').trim();
+    var passport = document.getElementById('su-passport').files;
+    var pw = document.getElementById('su-password').value || '';
+    var pin = (document.getElementById('su-pin').value || '').trim();
+
+    var msg = '';
+    if (!name || !email || !phone || !acct || !pw || !pin || !passport || !passport.length) {
+      msg = 'Please complete all required fields including passport photo and Transaction PIN.';
+    } else if (!/^\d{10}$/.test(acct)) {
+      msg = 'Account number must be exactly 10 digits.';
+    } else if (pw.length < 8) {
+      msg = 'Password must be at least 8 characters.';
+    } else if (!/^\d{4,6}$/.test(pin)) {
+      msg = 'Transaction PIN must be 4 to 6 digits.';
+    }
+
+    if (msg) {
+      ev.preventDefault();
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    errEl.classList.add('hidden');
+    return true;
+  };
+</script>
+>>>>>>> ea32552 (MAIN)
 {% endblock %}

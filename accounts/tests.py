@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import json
 import unittest
 from datetime import timedelta
@@ -6,6 +7,13 @@ from decimal import Decimal
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
+=======
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase
+>>>>>>> ea32552 (MAIN)
 from django.urls import reverse
 from django.utils import timezone
 
@@ -23,8 +31,12 @@ class SecurityAndSupportTests(TestCase):
     def test_signup_requires_complete_fields_and_email_confirmation(self):
         resp = self.client.post(reverse('accounts:signup'), {'full_name': 'Jane Doe', 'email': 'jane@example.com'})
         self.assertEqual(resp.status_code, 200)
+<<<<<<< HEAD
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Create Account')
+=======
+        self.assertContains(resp, 'Please complete all fields')
+>>>>>>> ea32552 (MAIN)
 
         resp = self.client.post(
             reverse('accounts:signup'),
@@ -32,7 +44,10 @@ class SecurityAndSupportTests(TestCase):
                 'full_name': 'Jane Doe',
                 'email': 'jane@example.com',
                 'phone_number': '08012345678',
+<<<<<<< HEAD
                 'investment_type': User.INVESTMENT_NAIRA,
+=======
+>>>>>>> ea32552 (MAIN)
                 'bank_name': 'GTBank',
                 'account_number': '0123456789',
                 'password': 'strongpassword123',
@@ -51,6 +66,7 @@ class SecurityAndSupportTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.email_verified)
 
+<<<<<<< HEAD
     @unittest.skip('Crypto investment type removed; app is Naira-only')
     def test_crypto_signup_does_not_require_bank_and_provisions_shared_addresses(self):
         response = self.client.post(
@@ -73,6 +89,8 @@ class SecurityAndSupportTests(TestCase):
         self.assertEqual(user.bank_name, '')
         self.assertEqual(user.account_number, '')
 
+=======
+>>>>>>> ea32552 (MAIN)
     def test_name_and_passport_locked_after_registration_and_detail_change_needs_email_confirm(self):
         user = User.objects.create_user(
             username='locked@example.com',
@@ -155,6 +173,7 @@ class SecurityAndSupportTests(TestCase):
         user.save(update_fields=['password_changed_at'])
         self.assertFalse(user.is_transaction_locked)
 
+<<<<<<< HEAD
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_password_reset_email_changes_password_and_locks_withdrawals(self):
         self.assertContains(self.client.get(reverse('accounts:login')), 'Forgot password?')
@@ -243,6 +262,8 @@ class SecurityAndSupportTests(TestCase):
         self.assertTrue(user.check_password('oldpassword123'))
         self.assertFalse(user.is_transaction_locked)
 
+=======
+>>>>>>> ea32552 (MAIN)
     def test_kyc_blocks_incomplete_submission(self):
         user = User.objects.create_user(
             username='kyc@example.com',
@@ -257,7 +278,11 @@ class SecurityAndSupportTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.kyc_status, User.KYC_PENDING)
 
+<<<<<<< HEAD
     def test_two_factor_login_and_live_support_chat_visible_to_admin(self):
+=======
+    def test_two_factor_login_and_support_chatbot_visible_to_admin(self):
+>>>>>>> ea32552 (MAIN)
         user = User.objects.create_user(
             username='chat@example.com',
             email='chat@example.com',
@@ -284,16 +309,26 @@ class SecurityAndSupportTests(TestCase):
         verify_resp = self.client.post(reverse('accounts:verify_2fa'), {'action': 'verify', 'code': totp})
         self.assertRedirects(verify_resp, reverse('investments:dashboard'))
 
+<<<<<<< HEAD
         # A normal message goes directly to customer care without an automatic bot response.
         chat_resp = self.client.post(reverse('accounts:support_chat'), {'message': 'My transfer is still processing. Please help.'})
         self.assertRedirects(chat_resp, reverse('accounts:profile'))
         msgs = SupportMessage.objects.filter(user=user)
         self.assertEqual(msgs.count(), 1)
         self.assertEqual(msgs.first().sender_type, SupportMessage.SENDER_USER)
+=======
+        # User sends chatbot inquiry
+        chat_resp = self.client.post(reverse('accounts:support_chat'), {'message': 'What is the minimum investment?'})
+        self.assertRedirects(chat_resp, reverse('accounts:profile'))
+        msgs = SupportMessage.objects.filter(user=user)
+        self.assertEqual(msgs.count(), 2)
+        self.assertIn('5,000', msgs.last().message)
+>>>>>>> ea32552 (MAIN)
 
         # Admin sees chat and replies
         self.client.force_login(admin)
         admin_resp = self.client.get(reverse('payouts:manage') + f'?queue=chats&chat_user={user.pk}')
+<<<<<<< HEAD
         self.assertContains(admin_resp, 'My transfer is still processing.')
 
         reply_response = self.client.post(
@@ -390,3 +425,13 @@ class SecurityAndSupportTests(TestCase):
         response = self.client.get(reverse('accounts:support_chat_updates'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.session['last_activity'], last_activity)
+=======
+        self.assertContains(admin_resp, 'What is the minimum investment?')
+        self.assertContains(admin_resp, 'Dethri Technology 2026')
+
+        self.client.post(
+            reverse('payouts:manage'),
+            {'action': 'reply_support_chat', 'target_id': user.pk, 'reply_message': 'Happy to help!'},
+        )
+        self.assertTrue(SupportMessage.objects.filter(user=user, sender_type=SupportMessage.SENDER_ADMIN, message='Happy to help!').exists())
+>>>>>>> ea32552 (MAIN)

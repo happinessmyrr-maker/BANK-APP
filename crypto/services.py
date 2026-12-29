@@ -1,12 +1,21 @@
 import hashlib
+<<<<<<< HEAD
 import uuid
 from decimal import Decimal
 
+=======
+import hmac
+import uuid
+from decimal import Decimal
+
+from django.conf import settings
+>>>>>>> ea32552 (MAIN)
 from django.db import transaction
 from django.utils import timezone
 
 from crypto.models import ASSET_USD_PRICES, CryptoTransaction, CryptoWallet, NGN_PER_USD
 
+<<<<<<< HEAD
 DEFAULT_WALLET_SPECS = [
     (CryptoWallet.ASSET_USDT, CryptoWallet.NETWORK_TON, True),
     (CryptoWallet.ASSET_BTC, CryptoWallet.NETWORK_BITCOIN, False),
@@ -16,10 +25,22 @@ DEPOSIT_ADDRESSES = {
     CryptoWallet.ASSET_BTC: 'bc1qt8rzs2p0jyk63wqc4wx76e6k4kxpp3gqvf5wh6',
     CryptoWallet.ASSET_USDT: 'UQAsTXzOq3LnLLw1o0WRQ-xUdzDu0QiM5uC9sjx_ggDib-ZB',
 }
+=======
+BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+BECH32_ALPHABET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
+
+DEFAULT_WALLET_SPECS = [
+    (CryptoWallet.ASSET_USDT, CryptoWallet.NETWORK_TRC20, True),
+    (CryptoWallet.ASSET_BTC, CryptoWallet.NETWORK_BITCOIN, False),
+    (CryptoWallet.ASSET_ETH, CryptoWallet.NETWORK_ETHEREUM, False),
+    (CryptoWallet.ASSET_SOL, CryptoWallet.NETWORK_SOLANA, False),
+]
+>>>>>>> ea32552 (MAIN)
 
 ASSET_NETWORK_FEES = {
     CryptoWallet.ASSET_USDT: Decimal('1.00'),
     CryptoWallet.ASSET_BTC: Decimal('0.00015'),
+<<<<<<< HEAD
 }
 
 
@@ -63,6 +84,69 @@ def _supported_wallet_for_user(user, asset, lock=False):
     if lock:
         wallets = wallets.select_for_update()
     return wallets.get(user=user, asset=asset, network=wallet_spec[1])
+=======
+    CryptoWallet.ASSET_ETH: Decimal('0.0012'),
+    CryptoWallet.ASSET_SOL: Decimal('0.002'),
+}
+
+
+def _digest_bytes(seed: str) -> bytes:
+    key = (settings.SECRET_KEY or 'dethri-wallet-key').encode('utf-8')
+    return hmac.new(key, seed.encode('utf-8'), hashlib.sha256).digest()
+
+
+def _encode_alphabet(raw: bytes, alphabet: str, length: int) -> str:
+    num = int.from_bytes(raw, 'big')
+    chars = []
+    base = len(alphabet)
+    while len(chars) < length:
+        num, rem = divmod(num, base)
+        chars.append(alphabet[rem])
+        if num == 0:
+            num = int.from_bytes(hashlib.sha256(raw + bytes([len(chars)])).digest(), 'big')
+    return ''.join(chars[:length])
+
+
+def generate_unique_address(user, asset: str, network: str) -> str:
+    """Deterministically derive a unique, chain-formatted custodial wallet address per user."""
+    attempt = 0
+    while True:
+        seed = f'{user.pk}:{user.reg_no}:{asset}:{network}:{attempt}'
+        digest = _digest_bytes(seed)
+        if network == CryptoWallet.NETWORK_ETHEREUM:
+            candidate = '0x' + digest[:20].hex()
+        elif network == CryptoWallet.NETWORK_TRC20:
+            candidate = 'T' + _encode_alphabet(digest, BASE58_ALPHABET, 33)
+        elif network == CryptoWallet.NETWORK_BITCOIN:
+            candidate = 'bc1q' + _encode_alphabet(digest, BECH32_ALPHABET, 38)
+        elif network == CryptoWallet.NETWORK_SOLANA:
+            candidate = _encode_alphabet(digest, BASE58_ALPHABET, 44)
+        else:
+            candidate = '0x' + digest[:20].hex()
+
+        if not CryptoWallet.objects.filter(address=candidate).exists():
+            return candidate
+        attempt += 1
+
+
+def ensure_user_wallets(user):
+    """Create unique multi-asset wallet addresses for a user if missing and return all wallets."""
+    if not user or not user.pk:
+        return CryptoWallet.objects.none()
+
+    for asset, network, is_primary in DEFAULT_WALLET_SPECS:
+        if not CryptoWallet.objects.filter(user=user, asset=asset, network=network).exists():
+            address = generate_unique_address(user, asset, network)
+            CryptoWallet.objects.create(
+                user=user,
+                asset=asset,
+                network=network,
+                address=address,
+                balance=Decimal('0'),
+                is_primary=is_primary,
+            )
+    return user.crypto_wallets.all()
+>>>>>>> ea32552 (MAIN)
 
 
 def get_crypto_portfolio_summary(user):
@@ -102,7 +186,11 @@ def initiate_crypto_send(user, asset: str, recipient_address: str, amount: Decim
 
     _ensure_crypto_unlocked(user)
     ensure_user_wallets(user)
+<<<<<<< HEAD
     wallet = _supported_wallet_for_user(user, asset, lock=True)
+=======
+    wallet = CryptoWallet.objects.select_for_update().get(user=user, asset=asset)
+>>>>>>> ea32552 (MAIN)
     fee = ASSET_NETWORK_FEES.get(asset, Decimal('0'))
     total_debit = amount + fee
 
@@ -155,7 +243,11 @@ def record_crypto_receive(user, asset: str, amount: Decimal, sender_address: str
 
     _ensure_crypto_unlocked(user)
     ensure_user_wallets(user)
+<<<<<<< HEAD
     wallet = _supported_wallet_for_user(user, asset, lock=True)
+=======
+    wallet = CryptoWallet.objects.select_for_update().get(user=user, asset=asset)
+>>>>>>> ea32552 (MAIN)
 
     if amount <= 0:
         raise ValueError('Receive amount must be greater than zero.')

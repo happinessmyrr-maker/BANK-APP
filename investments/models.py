@@ -126,6 +126,7 @@ class InvestmentTransfer(models.Model):
 
     def __str__(self):
         return f'{self.reference} | {self.user.reg_no} | ₦{self.amount} | {self.get_status_display()}'
+<<<<<<< HEAD
 
 
 class CompanyBankAccount(models.Model):
@@ -152,3 +153,5 @@ class CompanyBankAccount(models.Model):
 
     def __str__(self):
         return f'{self.bank_name} - {self.account_number} ({self.account_name})'
+=======
+>>>>>>> ea32552 (MAIN)

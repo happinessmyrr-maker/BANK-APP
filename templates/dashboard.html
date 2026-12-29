@@ -88,13 +88,24 @@
               <span id="eye-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
             </button>
           </div>
+<<<<<<< HEAD
+=======
+          <a href="{% url 'crypto:wallet' %}" class="inline-flex items-center gap-1 rounded-full bg-light-primary-container border border-gold/30 text-gold font-label text-label-sm py-1 px-3 hover:opacity-90">
+            <span class="material-symbols-outlined text-[14px]">currency_bitcoin</span>
+            <span>Crypto Wallet →</span>
+          </a>
+>>>>>>> ea32552 (MAIN)
         </div>
 
         <div>
           <p id="hero-balance-value"
              data-raw="₦{{ investment_balance|floatformat:2 }}"
              class="font-display text-display-lg-mobile text-on-dark-brown tabular-nums">₦{{ investment_balance|floatformat:2 }}</p>
+<<<<<<< HEAD
           <p class="font-body text-body-sm text-light-on-primary-container mt-0.5">Min investment: ₦{{ min_invest_ngn|floatformat:0 }}</p>
+=======
+          <p class="font-body text-body-sm text-light-on-primary-container mt-0.5">Min investment: ₦{{ min_invest_ngn|floatformat:0 }} (${{ min_invest_usd }} USD equivalent)</p>
+>>>>>>> ea32552 (MAIN)
         </div>
 
         <div class="grid grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-primary-container">
@@ -116,7 +127,11 @@
 
     <!-- Quick Actions (Investment focused) -->
     <section aria-label="Quick actions">
+<<<<<<< HEAD
       <div class="grid grid-cols-3 gap-gutter-sm">
+=======
+      <div class="grid grid-cols-4 gap-gutter-sm">
+>>>>>>> ea32552 (MAIN)
         <button type="button" onclick="window.openModal('modal-invest-fund')" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
           <span class="w-9 h-9 rounded-full bg-light-success-container text-light-on-success-container flex items-center justify-center">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
@@ -131,6 +146,16 @@
           <span class="font-label text-label-md text-light-on-surface">Withdraw</span>
         </button>
 
+<<<<<<< HEAD
+=======
+        <a href="{% url 'crypto:wallet' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
+          <span class="w-9 h-9 rounded-full bg-dark-brown text-gold flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_bitcoin</span>
+          </span>
+          <span class="font-label text-label-md text-light-on-surface">Crypto</span>
+        </a>
+
+>>>>>>> ea32552 (MAIN)
         <a href="{% url 'plans:list' %}" class="bg-light-surface-container-lowest rounded-lg py-gutter-md px-gutter-xs border border-light-outline-variant hover:border-dark-brown flex flex-col items-center gap-gutter-xs transition-colors">
           <span class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_chart</span>
@@ -297,7 +322,11 @@
     </div>
   </main>
 
+<<<<<<< HEAD
   <div class="mt-auto pb-[76px]">
+=======
+  <div class="pb-[76px]">
+>>>>>>> ea32552 (MAIN)
     {% include "partials/footer.html" %}
   </div>
 
@@ -313,7 +342,12 @@
       <button type="button" onclick="window.closeModal('modal-invest-fund')" class="text-light-on-surface-variant hover:text-dark-brown"><span class="material-symbols-outlined">close</span></button>
     </div>
     <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md text-body-sm font-body">
+<<<<<<< HEAD
       Dethri Technology transfer account details are currently unavailable. Transfers submitted here remain pending until confirmed.
+=======
+      <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
+      Narration: <strong class="font-mono">{{ user.reg_no }}</strong>
+>>>>>>> ea32552 (MAIN)
     </div>
     <form method="post" action="{% url 'investments:fund' %}" onsubmit="return window.validateFundForm(event)" class="flex flex-col gap-gutter-md" novalidate>
       {% csrf_token %}
@@ -321,7 +355,11 @@
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
           <select id="fund-source-select" name="funding_source" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+<<<<<<< HEAD
             <option value="deposit">Bank Transfer (details unavailable)</option>
+=======
+            <option value="deposit">Bank Deposit</option>
+>>>>>>> ea32552 (MAIN)
             <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
           </select>
         </label>
@@ -329,6 +367,10 @@
           <span class="font-label text-label-md text-light-on-surface">Currency</span>
           <select id="fund-currency-select" name="currency" onchange="window.checkFundValidation()" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-sm py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
             <option value="NGN">Naira (₦) — Min ₦5,000</option>
+<<<<<<< HEAD
+=======
+            <option value="USD">Dollar ($) — Min ${{ min_invest_usd }}</option>
+>>>>>>> ea32552 (MAIN)
           </select>
         </label>
       </div>
@@ -355,7 +397,11 @@
         <input id="fund-pin-input" type="password" name="transaction_pin" inputmode="numeric" maxlength="6" required placeholder="4-6 digit PIN" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-dark-brown focus:ring-dark-brown">
       </label>
       <p id="fund-error-msg" role="alert" class="hidden text-red-600 dark:text-red-400 font-label text-label-md"></p>
+<<<<<<< HEAD
       <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Continue</button>
+=======
+      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg py-gutter-md rounded-md hover:bg-brown-hover">Submit Transfer</button>
+>>>>>>> ea32552 (MAIN)
     </form>
   </div>
 </div>
@@ -391,6 +437,11 @@
   window.dethriBalancesVisible = true;
   window.dethriAvailablePrincipal = parseFloat('{{ total_principal_available|default:"0" }}') || 0;
   window.dethriMinNgn = parseFloat('{{ min_invest_ngn|default:"5000" }}') || 5000;
+<<<<<<< HEAD
+=======
+  window.dethriMinUsd = parseFloat('{{ min_invest_usd|default:"3.09" }}') || 3.09;
+  window.dethriNgnPerUsd = parseFloat('{{ ngn_per_usd|default:"1620" }}') || 1620;
+>>>>>>> ea32552 (MAIN)
 
   window.toggleBalanceVisibility = function () {
     window.dethriBalancesVisible = !window.dethriBalancesVisible;
@@ -411,16 +462,35 @@
 
   window.checkFundValidation = function () {
     var src = document.getElementById('fund-source-select').value;
+<<<<<<< HEAD
+=======
+    var cur = document.getElementById('fund-currency-select').value;
+>>>>>>> ea32552 (MAIN)
     var amt = parseFloat(document.getElementById('fund-amount-input').value);
     var errEl = document.getElementById('fund-error-msg');
     if (isNaN(amt)) { errEl.classList.add('hidden'); return true; }
 
+<<<<<<< HEAD
     if (amt < window.dethriMinNgn) {
       errEl.textContent = 'Minimum investment is ₦5,000.00.';
       errEl.classList.remove('hidden');
       return false;
     }
     if (src === 'balance' && amt > window.dethriAvailablePrincipal) {
+=======
+    var ngnAmt = cur === 'USD' ? amt * window.dethriNgnPerUsd : amt;
+    if (cur === 'USD' && amt < window.dethriMinUsd) {
+      errEl.textContent = 'Minimum investment is $' + window.dethriMinUsd.toFixed(2) + ' USD (equivalent of ₦5,000.00).';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (cur === 'NGN' && amt < window.dethriMinNgn) {
+      errEl.textContent = 'Minimum investment is ₦5,000.00 ($' + window.dethriMinUsd.toFixed(2) + ' USD equivalent).';
+      errEl.classList.remove('hidden');
+      return false;
+    }
+    if (src === 'balance' && ngnAmt > window.dethriAvailablePrincipal) {
+>>>>>>> ea32552 (MAIN)
       errEl.textContent = 'Insufficient balance. Available investment balance is ₦' + window.dethriAvailablePrincipal.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '.';
       errEl.classList.remove('hidden');
       return false;

@@ -299,14 +299,20 @@
         </section>
       </div>
 
+<<<<<<< HEAD
       <!-- RIGHT COLUMN: WhatsApp Customer Care -->
       <aside aria-label="WhatsApp Customer Care" class="lg:col-span-5 bg-light-surface-container-lowest rounded-2xl border border-light-outline-variant shadow-sm flex flex-col overflow-hidden sticky top-4">
+=======
+      <!-- RIGHT COLUMN: DeThri Support Chat Bot (Visible to Admin) -->
+      <aside aria-label="Support chat bot" class="lg:col-span-5 bg-light-surface-container-lowest rounded-2xl border border-light-outline-variant shadow-sm flex flex-col overflow-hidden sticky top-4">
+>>>>>>> ea32552 (MAIN)
         <div class="bg-dark-brown text-on-dark-brown p-gutter-md flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
             <div class="w-9 h-9 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[20px]">support_agent</span>
             </div>
             <div>
+<<<<<<< HEAD
               <h2 class="font-headline text-title-md text-on-dark-brown">Customer Care</h2>
               <p class="font-body text-body-sm text-light-on-primary-container">Chat with DeThri support on WhatsApp</p>
             </div>
@@ -326,12 +332,49 @@
             <span>Chat on WhatsApp</span>
           </a>
         </div>
+=======
+              <h2 class="font-headline text-title-md text-on-dark-brown">DeThri Inquiry Bot</h2>
+              <p class="font-body text-body-sm text-light-on-primary-container">Project info &amp; live admin support</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-gold font-label text-label-sm">Online</span>
+        </div>
+
+        <div id="support-chat-log" class="p-gutter-md flex flex-col gap-gutter-sm max-h-[380px] overflow-y-auto bg-light-surface-container-low/40">
+          {% for msg in chat_messages %}
+          <div class="flex flex-col {% if msg.sender_type == 'user' %}items-end{% else %}items-start{% endif %}">
+            <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
+              {% if msg.sender_type == 'user' %}You{% elif msg.sender_type == 'admin' %}Admin Support{% else %}DeThri Bot{% endif %}
+            </span>
+            <div class="max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line {% if msg.sender_type == 'user' %}bg-dark-brown text-on-dark-brown{% elif msg.sender_type == 'admin' %}bg-gold text-on-gold{% else %}bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface{% endif %}">{{ msg.message }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Quick Inquiry Chips -->
+        <div class="px-gutter-md py-gutter-xs border-t border-light-outline-variant flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" onclick="window.askSupportBot('What are the savings plan rates?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Plans &amp; Rates</button>
+          <button type="button" onclick="window.askSupportBot('What is the minimum investment in Naira and Dollar?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Min Invest</button>
+          <button type="button" onclick="window.askSupportBot('Tell me about crypto wallets and fees')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">Crypto Info</button>
+          <button type="button" onclick="window.askSupportBot('How does KYC and 4 hour password lock work?')" class="shrink-0 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-dark-brown hover:border-dark-brown">KYC &amp; Security</button>
+        </div>
+
+        <form id="support-chat-form" method="post" action="{% url 'accounts:support_chat' %}" onsubmit="return window.sendSupportChat(event)" class="p-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm">
+          {% csrf_token %}
+          <input id="support-chat-input" type="text" name="message" required placeholder="Ask about plans, crypto, KYC..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm focus:border-dark-brown focus:ring-dark-brown">
+          <button type="submit" class="px-gutter-md py-gutter-sm rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover shrink-0">Send</button>
+        </form>
+>>>>>>> ea32552 (MAIN)
       </aside>
 
     </div>
   </main>
 
+<<<<<<< HEAD
   <div class="mt-auto pb-[76px]">
+=======
+  <div class="pb-[76px]">
+>>>>>>> ea32552 (MAIN)
     {% include "partials/footer.html" %}
   </div>
 
@@ -529,6 +572,7 @@
     return true;
   };
 
+<<<<<<< HEAD
   window.appendChatBubble = function (senderType, text, messageId, senderName) {
     var log = document.getElementById('support-chat-log');
     if (!log) return;
@@ -538,13 +582,27 @@
     var label = document.createElement('span');
     label.className = 'font-label text-label-sm text-light-on-surface-variant mb-0.5';
     label.textContent = senderName || (senderType === 'user' ? 'You' : (senderType === 'admin' ? 'Customer Care' : 'DeThri Assistant'));
+=======
+  window.appendChatBubble = function (senderType, text) {
+    var log = document.getElementById('support-chat-log');
+    if (!log) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'flex flex-col ' + (senderType === 'user' ? 'items-end' : 'items-start');
+    var label = document.createElement('span');
+    label.className = 'font-label text-label-sm text-light-on-surface-variant mb-0.5';
+    label.textContent = senderType === 'user' ? 'You' : (senderType === 'admin' ? 'Admin Support' : 'DeThri Bot');
+>>>>>>> ea32552 (MAIN)
     var bubble = document.createElement('div');
     bubble.className = 'max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line ' +
       (senderType === 'user'
         ? 'bg-dark-brown text-on-dark-brown'
+<<<<<<< HEAD
         : (senderType === 'admin'
           ? 'bg-gold text-on-gold'
           : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface'));
+=======
+        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface');
+>>>>>>> ea32552 (MAIN)
     bubble.textContent = text;
     wrap.appendChild(label);
     wrap.appendChild(bubble);
@@ -552,5 +610,41 @@
     log.scrollTop = log.scrollHeight;
   };
 
+<<<<<<< HEAD
+=======
+  window.askSupportBot = function (question) {
+    var inp = document.getElementById('support-chat-input');
+    if (!inp) return;
+    inp.value = question;
+    window.sendSupportChat({ preventDefault: function () {} });
+  };
+
+  window.sendSupportChat = async function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var inp = document.getElementById('support-chat-input');
+    var msg = (inp.value || '').trim();
+    if (!msg) return false;
+    inp.value = '';
+    try {
+      var res = await fetch('{% url "accounts:support_chat" %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.getCsrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ message: msg })
+      });
+      var data = await res.json();
+      if (data.ok && data.messages) {
+        data.messages.forEach(function (m) {
+          window.appendChatBubble(m.sender_type, m.message);
+        });
+      }
+    } catch (e) {}
+    return false;
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var log = document.getElementById('support-chat-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  });
+>>>>>>> ea32552 (MAIN)
 </script>
 {% endblock %}

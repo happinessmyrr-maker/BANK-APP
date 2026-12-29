@@ -1,6 +1,10 @@
 from decimal import Decimal
+<<<<<<< HEAD
 from django.test import Client, TestCase
 from django.urls import reverse
+=======
+from django.test import TestCase
+>>>>>>> ea32552 (MAIN)
 
 from accounts.models import User
 from crypto.models import CryptoTransaction, CryptoWallet
@@ -19,13 +23,17 @@ class CryptoWalletAndTxTests(TestCase):
             email='user1@example.com',
             password='strongpassword123',
             full_name='User One',
+<<<<<<< HEAD
             investment_type=User.INVESTMENT_CRYPTO,
+=======
+>>>>>>> ea32552 (MAIN)
         )
         self.user2 = User.objects.create_user(
             username='user2@example.com',
             email='user2@example.com',
             password='strongpassword123',
             full_name='User Two',
+<<<<<<< HEAD
             investment_type=User.INVESTMENT_CRYPTO,
         )
 
@@ -69,6 +77,18 @@ class CryptoWalletAndTxTests(TestCase):
             client.get(reverse('investments:dashboard')),
             reverse('crypto:wallet'),
         )
+=======
+        )
+
+    def test_unique_wallet_addresses_per_user(self):
+        wallets1 = ensure_user_wallets(self.user1)
+        wallets2 = ensure_user_wallets(self.user2)
+        self.assertEqual(wallets1.count(), 4)
+        self.assertEqual(wallets2.count(), 4)
+        addrs1 = {w.address for w in wallets1}
+        addrs2 = {w.address for w in wallets2}
+        self.assertEqual(len(addrs1 & addrs2), 0)
+>>>>>>> ea32552 (MAIN)
 
     def test_crypto_receive_and_send_lifecycle(self):
         rcv_tx = record_crypto_receive(self.user1, 'USDT', Decimal('100.00'), sender_address='TSenderAddress')

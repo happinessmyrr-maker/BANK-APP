@@ -66,11 +66,18 @@
         {% include "partials/theme_btn.html" %}
         <select id="admin-queue-select" onchange="window.switchQueue(this.value)" aria-label="Select queue" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-dark-brown font-label text-label-md py-1.5 pl-3 pr-8 focus:border-dark-brown focus:ring-dark-brown">
           <option value="payments">Transfers ({{ pending_deposit_count }})</option>
+<<<<<<< HEAD
+=======
+          <option value="crypto">Crypto ({{ pending_crypto_count }})</option>
+>>>>>>> ea32552 (MAIN)
           <option value="kyc">KYC ({{ pending_kyc_count }})</option>
           <option value="withdrawals">Withdrawals ({{ pending_withdrawal_count }})</option>
           <option value="users">Users ({{ total_users }})</option>
           <option value="chats">Support Chats ({{ chat_threads|length }})</option>
+<<<<<<< HEAD
           <option value="settings">Company Account</option>
+=======
+>>>>>>> ea32552 (MAIN)
         </select>
       </div>
     </header>
@@ -312,6 +319,7 @@
             <h2 class="font-headline text-title-md">{{ selected_chat_user.full_name }}</h2>
             <p class="font-mono text-body-sm text-gold">{{ selected_chat_user.reg_no }} • {{ selected_chat_user.email }}</p>
           </div>
+<<<<<<< HEAD
           <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-primary-container text-gold">Customer Care Conversation</span>
         </div>
 
@@ -320,12 +328,23 @@
           <div data-message-id="{{ msg.pk }}" class="flex flex-col {% if msg.sender_type == 'admin' %}items-end{% else %}items-start{% endif %}">
             <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
               {% if msg.sender_type == 'user' %}{{ selected_chat_user.full_name }}{% elif msg.sender_type == 'admin' %}Customer Care ({{ msg.sender_admin.full_name|default:"Staff" }}){% else %}DeThri Assistant{% endif %} • {{ msg.created_at|date:"M d, H:i" }}
+=======
+          <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-primary-container text-gold">KYC: {{ selected_chat_user.get_kyc_status_display }}</span>
+        </div>
+
+        <div class="p-gutter-md flex flex-col gap-gutter-sm max-h-[420px] overflow-y-auto bg-light-surface-container-low/40">
+          {% for msg in selected_chat_messages %}
+          <div class="flex flex-col {% if msg.sender_type == 'admin' %}items-end{% else %}items-start{% endif %}">
+            <span class="font-label text-label-sm text-light-on-surface-variant mb-0.5">
+              {% if msg.sender_type == 'user' %}{{ selected_chat_user.full_name }}{% elif msg.sender_type == 'admin' %}Admin ({{ msg.sender_admin.full_name|default:"Staff" }}){% else %}DeThri Bot{% endif %} • {{ msg.created_at|date:"M d, H:i" }}
+>>>>>>> ea32552 (MAIN)
             </span>
             <div class="max-w-[85%] rounded-xl px-gutter-md py-gutter-sm text-body-sm whitespace-pre-line {% if msg.sender_type == 'admin' %}bg-dark-brown text-on-dark-brown{% elif msg.sender_type == 'user' %}bg-gold-tint text-on-gold-tint border border-gold/30{% else %}bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface{% endif %}">{{ msg.message }}</div>
           </div>
           {% endfor %}
         </div>
 
+<<<<<<< HEAD
         <p id="admin-support-chat-status" role="status" aria-live="polite" class="px-gutter-md py-gutter-xs font-body text-body-sm text-light-on-surface-variant">
           New customer messages appear here automatically.
         </p>
@@ -334,6 +353,13 @@
           {% csrf_token %}
           <input type="hidden" name="user_id" value="{{ selected_chat_user.pk }}">
           <input type="text" name="message" maxlength="2000" required placeholder="Reply to {{ selected_chat_user.full_name }}..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+=======
+        <form method="post" action="{% url 'payouts:manage' %}" class="p-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reply_support_chat">
+          <input type="hidden" name="target_id" value="{{ selected_chat_user.pk }}">
+          <input type="text" name="reply_message" required placeholder="Reply to {{ selected_chat_user.full_name }}..." class="flex-1 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-sm">
+>>>>>>> ea32552 (MAIN)
           <button type="submit" class="px-gutter-lg py-gutter-sm rounded-md bg-dark-brown text-on-dark-brown font-label text-label-md hover:bg-brown-hover">Send Reply</button>
         </form>
         {% else %}
@@ -346,6 +372,7 @@
       {% include "partials/footer.html" %}
     </div>
 
+<<<<<<< HEAD
     <!-- Company Bank Account Settings Panel -->
     <section id="panel-settings" class="queue-panel hidden bg-light-surface-container-lowest rounded-xl p-gutter-lg border border-light-outline-variant shadow-sm max-w-xl">
       <h2 class="font-title text-title-lg text-light-on-surface mb-gutter-xs">Company Transfer Bank Account</h2>
@@ -373,17 +400,27 @@
       </form>
     </section>
 
+=======
+>>>>>>> ea32552 (MAIN)
   </main>
 </div>
 
 <script>
   window.adminQueueTitles = {
     payments: 'Transfers Queue',
+<<<<<<< HEAD
     kyc: 'KYC Queue',
     withdrawals: 'Withdrawals Queue',
     users: 'Users & Savings',
     chats: 'User Support Chats',
     settings: 'Company Transfer Account'
+=======
+    crypto: 'Crypto Queue',
+    kyc: 'KYC Queue',
+    withdrawals: 'Withdrawals Queue',
+    users: 'Users & Wallets',
+    chats: 'User Support Chats'
+>>>>>>> ea32552 (MAIN)
   };
 
   window.switchQueue = function (key, btn) {
@@ -418,6 +455,7 @@
     if (initialQueue && initialQueue !== 'payments') {
       window.switchQueue(initialQueue);
     }
+<<<<<<< HEAD
 
     var chatLog = document.getElementById('admin-support-chat-log');
     var chatForm = document.getElementById('admin-support-chat-form');
@@ -502,6 +540,8 @@
 
     chatLog.scrollTop = chatLog.scrollHeight;
     pollCustomerMessages();
+=======
+>>>>>>> ea32552 (MAIN)
   });
 </script>
 {% endblock %}
