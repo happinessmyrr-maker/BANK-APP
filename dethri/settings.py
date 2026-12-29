@@ -5,17 +5,56 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-try:
+if os.environ.get('VERCEL') != '1' and os.environ.get('DJANGO_DEBUG') != '0':
     from dotenv import load_dotenv
+
     load_dotenv(BASE_DIR / '.env')
-except ImportError:
-    pass
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-insecure-dethri-key-change-in-production')
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+from django.core.exceptions import ImproperlyConfigured
 
-_raw_hosts = os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost')
+
+DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set when DEBUG is disabled.')
+    SECRET_KEY = 'dev-insecure-dethri-key-change-in-production'
+elif not DEBUG and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith('django-insecure-')
+):
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY must be a strong, randomly generated value.')
+
+
+def _env_flag(name, default):
+    return os.environ.get(name, '1' if default else '0') == '1'
+
+
+_raw_hosts = os.environ.get(
+    'DJANGO_ALLOWED_HOSTS',
+    '127.0.0.1,localhost' if DEBUG else '',
+)
+if not _raw_hosts.strip() and not DEBUG:
+    raise ImproperlyConfigured('Set DJANGO_ALLOWED_HOSTS for production.')
 ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
+
+_raw_origins = os.environ.get(
+    'DJANGO_CSRF_TRUSTED_ORIGINS',
+    'http://localhost:8000,http://127.0.0.1:8000' if DEBUG else '',
+)
+if not _raw_origins.strip() and not DEBUG:
+    raise ImproperlyConfigured('Set DJANGO_CSRF_TRUSTED_ORIGINS for production.')
+CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in _raw_origins.split(',') if origin.strip()]
+
+SECURE_SSL_REDIRECT = _env_flag('SECURE_SSL_REDIRECT', not DEBUG)
+SESSION_COOKIE_SECURE = _env_flag('SESSION_COOKIE_SECURE', not DEBUG)
+CSRF_COOKIE_SECURE = _env_flag('CSRF_COOKIE_SECURE', not DEBUG)
+SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000' if not DEBUG else '0'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_flag('SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
+SECURE_HSTS_PRELOAD = _env_flag('SECURE_HSTS_PRELOAD', False)
+if _env_flag('DJANGO_USE_X_FORWARDED_PROTO', not DEBUG):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -25,6 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'accounts',
+    'crypto',
     'plans',
     'investments',
     'ledger',
@@ -64,33 +104,24 @@ TEMPLATES = [
 WSGI_APPLICATION = 'dethri.wsgi.application'
 ASGI_APPLICATION = 'dethri.asgi.application'
 
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').lower()
+DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').strip().lower()
+if DB_ENGINE != 'sqlite':
+    raise ImproperlyConfigured('Only SQLite is supported; set DB_ENGINE=sqlite.')
 
-if DB_ENGINE == 'mysql':
-    try:
-        import pymysql
-        pymysql.install_as_MySQLdb()
-    except ImportError:
-        pass
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('DB_NAME', 'dethri'),
-            'USER': os.environ.get('DB_USER', 'dethri_app'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-            'PORT': os.environ.get('DB_PORT', '3306'),
-            'OPTIONS': {'charset': 'utf8mb4'},
-        }
+SQLITE_DB_PATH = os.environ.get('SQLITE_DB_PATH')
+if not SQLITE_DB_PATH:
+    SQLITE_DB_PATH = (
+        '/tmp/db.sqlite3'
+        if os.environ.get('VERCEL') == '1'
+        else str(BASE_DIR / 'db.sqlite3')
+    )
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': SQLITE_DB_PATH,
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-            'CONN_MAX_AGE': 60,
-        }
-    }
+}
 
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'accounts:login'
@@ -120,7 +151,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 DEPOSITS_OPEN = os.environ.get('DEPOSITS_OPEN', '1') == '1'
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000')
+SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000' if DEBUG else '')
+if not SITE_URL and not DEBUG:
+    raise ImproperlyConfigured('Set SITE_URL for production.')
 
 # Email configuration
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
@@ -132,6 +165,9 @@ if EMAIL_HOST:
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
 else:
     EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+if not DEBUG and EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+    raise ImproperlyConfigured('Configure a production email backend before deploying.')
+
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'DeThri Security <no-reply@dethri.tech>')
 
 MIN_INVEST_NGN = 5000

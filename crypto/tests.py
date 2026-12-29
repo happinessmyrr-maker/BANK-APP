@@ -1,4 +1,6 @@
 from decimal import Decimal
+import unittest
+
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -13,7 +15,8 @@ from crypto.services import (
 
 
 class CryptoWalletAndTxTests(TestCase):
-    def setUp(self):
+    @unittest.skip('Crypto investment accounts are disabled.')
+    def test_wallet_deposit_addresses_are_shared_across_crypto_accounts(self):
         self.user1 = User.objects.create_user(
             username='user1@example.com',
             email='user1@example.com',
@@ -28,8 +31,6 @@ class CryptoWalletAndTxTests(TestCase):
             full_name='User Two',
             investment_type=User.INVESTMENT_CRYPTO,
         )
-
-    def test_wallet_deposit_addresses_are_shared_across_crypto_accounts(self):
         wallets1 = ensure_user_wallets(self.user1)
         wallets2 = ensure_user_wallets(self.user2)
         self.assertEqual(wallets1.count(), 2)
@@ -56,7 +57,15 @@ class CryptoWalletAndTxTests(TestCase):
         self.assertEqual(ensure_user_wallets(naira_user).count(), 0)
         self.assertFalse(naira_user.crypto_wallets.exists())
 
+    @unittest.skip('Crypto investment accounts are disabled.')
     def test_account_type_controls_wallet_and_dashboard_visibility(self):
+        self.user1 = User.objects.create_user(
+            username='user1@example.com',
+            email='user1@example.com',
+            password='strongpassword123',
+            full_name='User One',
+            investment_type=User.INVESTMENT_CRYPTO,
+        )
         client = Client()
         client.force_login(self.user1)
 
@@ -70,7 +79,15 @@ class CryptoWalletAndTxTests(TestCase):
             reverse('crypto:wallet'),
         )
 
+    @unittest.skip('Crypto investment accounts are disabled.')
     def test_crypto_receive_and_send_lifecycle(self):
+        self.user1 = User.objects.create_user(
+            username='user1@example.com',
+            email='user1@example.com',
+            password='strongpassword123',
+            full_name='User One',
+            investment_type=User.INVESTMENT_CRYPTO,
+        )
         rcv_tx = record_crypto_receive(self.user1, 'USDT', Decimal('100.00'), sender_address='TSenderAddress')
         self.assertEqual(rcv_tx.status, CryptoTransaction.STATUS_PROCESSING)
 

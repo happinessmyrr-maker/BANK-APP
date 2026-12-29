@@ -25,10 +25,12 @@ ASSET_NETWORK_FEES = {
 
 def ensure_user_wallets(user):
     """Create supported shared deposit wallets for a crypto account."""
+    crypto_investment_type = getattr(user, 'INVESTMENT_CRYPTO', None)
     if (
         not user
         or not user.pk
-        or user.investment_type != user.INVESTMENT_CRYPTO
+        or crypto_investment_type is None
+        or user.investment_type != crypto_investment_type
     ):
         return CryptoWallet.objects.none()
 
@@ -54,7 +56,7 @@ def ensure_user_wallets(user):
 
 
 def _supported_wallet_for_user(user, asset, lock=False):
-    if user.investment_type != user.INVESTMENT_CRYPTO:
+    if user.investment_type != getattr(user, 'INVESTMENT_CRYPTO', None):
         raise ValueError('Crypto wallets are available only to Crypto Investment accounts.')
     wallet_spec = next((spec for spec in DEFAULT_WALLET_SPECS if spec[0] == asset), None)
     if not wallet_spec:

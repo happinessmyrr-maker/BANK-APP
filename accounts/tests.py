@@ -2,6 +2,7 @@ import json
 import unittest
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import MagicMock, patch
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -390,3 +391,102 @@ class SecurityAndSupportTests(TestCase):
         response = self.client.get(reverse('accounts:support_chat_updates'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.session['last_activity'], last_activity)
+
+    def test_login_rejects_external_next_url(self):
+        user = User.objects.create_user(
+            username='redirect@example.com',
+            email='redirect@example.com',
+            password='strongpassword123',
+        )
+        response = self.client.post(
+            f"{reverse('accounts:login')}?next=https%3A%2F%2Fevil.example",
+            {'identifier': user.email, 'password': 'strongpassword123'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], reverse('investments:dashboard'))
+
+    def test_signup_applies_configured_password_validators(self):
+        response = self.client.post(
+            reverse('accounts:signup'),
+            {
+                'full_name': 'Weak Password User',
+                'email': 'weak-password@example.com',
+                'phone_number': '08012345678',
+                'bank_name': 'GTBank',
+                'account_number': '0123456789',
+                'password': 'password',
+                'transaction_pin': '4321',
+                'passport_photo': SimpleUploadedFile(
+                    'pass.jpg',
+                    b'jpegdata',
+                    content_type='image/jpeg',
+                ),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'too common')
+        self.assertFalse(User.objects.filter(email='weak-password@example.com').exists())
+
+    def test_security_state_rejects_non_boolean_preferences(self):
+        user = User.objects.create_user(
+            username='security@example.com',
+            email='security@example.com',
+            password='strongpassword123',
+        )
+        self.client.force_login(user)
+        response = self.client.post(
+            reverse('accounts:security_state'),
+            data=json.dumps({'biometric_lock_enabled': 'false'}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.biometric_lock_enabled)
+
+    def test_biometric_unlock_rejects_unverified_webauthn(self):
+        user = User.objects.create_user(
+            username='biometric@example.com',
+            email='biometric@example.com',
+            password='strongpassword123',
+        )
+        self.client.force_login(user)
+        response = self.client.post(
+            reverse('accounts:biometric_unlock'),
+            data=json.dumps({'mode': 'webauthn', 'credential_id': 'arbitrary-value'}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(self.client.session.get('biometric_unlocked', False))
+
+    @override_settings(GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='')
+    def test_google_login_requires_client_secret(self):
+        response = self.client.get(reverse('accounts:google_login'))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], reverse('accounts:login'))
+
+    @override_settings(GOOGLE_CLIENT_ID='test-client', GOOGLE_CLIENT_SECRET='test-secret')
+    def test_google_login_rejects_unverified_email(self):
+        session = self.client.session
+        session['google_oauth_state'] = 'expected-state'
+        session.save()
+
+        token_response = MagicMock()
+        token_response.__enter__.return_value.read.return_value = json.dumps(
+            {'access_token': 'test-token'}
+        ).encode()
+        profile_response = MagicMock()
+        profile_response.__enter__.return_value.read.return_value = json.dumps(
+            {'email': 'unverified@example.com', 'email_verified': False}
+        ).encode()
+
+        with patch(
+            'accounts.views.urllib.request.urlopen',
+            side_effect=[token_response, profile_response],
+        ):
+            response = self.client.get(
+                reverse('accounts:google_callback'),
+                {'state': 'expected-state', 'code': 'test-code'},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(User.objects.filter(email='unverified@example.com').exists())

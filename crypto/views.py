@@ -16,7 +16,11 @@ from crypto.services import (
 )
 
 def _is_crypto_account(request):
-    return request.user.investment_type == request.user.INVESTMENT_CRYPTO
+    crypto_investment_type = getattr(request.user, 'INVESTMENT_CRYPTO', None)
+    return (
+        crypto_investment_type is not None
+        and request.user.investment_type == crypto_investment_type
+    )
 
 
 def _verify_crypto_guard(request):
