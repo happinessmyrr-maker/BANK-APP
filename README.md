@@ -36,6 +36,7 @@ python manage.py runserver
 
 For MySQL in production, set `DB_ENGINE=mysql` and database credentials in `.env`.
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 Bank transfer account details are currently intentionally unavailable in the app.
 Investment transfers remain pending until an administrator confirms them.
@@ -43,6 +44,8 @@ Investment transfers remain pending until an administrator confirms them.
 Configure `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, and `EMAIL_HOST_PASSWORD`
 in `.env` to deliver password-reset links to users. If `EMAIL_HOST` is empty,
 Django prints email content to the development server console instead.
+=======
+>>>>>>> 3623f31 (Edit)
 
 ### MySQL setup
 
@@ -64,5 +67,8 @@ python manage.py seed_plans
 python manage.py createsuperuser
 python manage.py runserver
 ```
+<<<<<<< HEAD
 =======
 >>>>>>> ea32552 (MAIN)
+=======
+>>>>>>> 3623f31 (Edit)
