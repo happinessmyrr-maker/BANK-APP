@@ -1,8 +1,11 @@
 import json
 import secrets
+from http.client import HTTPException
 import urllib.parse
 import urllib.request
-
+from urllib.error import URLError
+from typing import cast
+from typing import cast
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, password_validation
@@ -25,15 +28,15 @@ from accounts.security import (
 )
 
 
-def _safe_next_url(request, next_url):
+def _safe_next_url(request, next_url: str | None) -> str | None:
     if next_url and url_has_allowed_host_and_scheme(
         next_url,
         allowed_hosts={request.get_host()},
         require_https=request.is_secure(),
     ):
         return next_url
-    return None
 
+    return None
 
 def _password_validation_error(password, user=None):
     try:
@@ -43,23 +46,43 @@ def _password_validation_error(password, user=None):
     return None
 
 
-def _authenticate_user(request, identifier, password):
-    user = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(
-        reg_no__iexact=identifier
-    ).first() or User.objects.filter(username__iexact=identifier).first()
+def _authenticate_user(request, identifier, password) -> User | None:
+    user = (
+        User.objects.filter(email__iexact=identifier).first()
+        or User.objects.filter(reg_no__iexact=identifier).first()
+        or User.objects.filter(username__iexact=identifier).first()
+    )
+
     if user and user.check_password(password):
         return user
-    return authenticate(request, username=identifier, password=password)
 
+    authenticated_user = authenticate(
+        request,
+        username=identifier,
+        password=password,
+    )
 
-def _complete_login(request, user, next_url='investments:dashboard'):
-    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    return cast(User | None, authenticated_user)
+
+def _complete_login(
+    request,
+    user: User,
+    next_url: str | None = 'investments:dashboard',
+):
+    login(
+        request,
+        user,
+        backend='django.contrib.auth.backends.ModelBackend',
+    )
+
     if user.biometric_lock_enabled:
         request.session['biometric_unlocked'] = False
     else:
         request.session['biometric_unlocked'] = True
-    return redirect(_safe_next_url(request, next_url) or 'investments:dashboard')
 
+    return redirect(
+        _safe_next_url(request, next_url) or 'investments:dashboard'
+    )
 
 def signup_view(request):
     if request.user.is_authenticated:
@@ -271,7 +294,7 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
 
-    context = {'error': None}
+    context: dict[str, str | None] = {'error': None}
     if request.method == 'POST':
         identifier = request.POST.get('identifier', '').strip()
         password = request.POST.get('password', '')
@@ -875,7 +898,7 @@ def google_callback_view(request):
         )
         with urllib.request.urlopen(info_req, timeout=10) as resp:
             user_info = json.loads(resp.read().decode('utf-8'))
-    except Exception:
+    except (HTTPException, OSError, TimeoutError, ValueError, UnicodeError, URLError):
         messages.error(request, 'Could not complete Google sign-in. Please try again.')
         return redirect('accounts:login')
 

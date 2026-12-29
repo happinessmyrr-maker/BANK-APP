@@ -165,8 +165,9 @@ class KYCProfile(models.Model):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
-    def __str__(self):
-        return f'KYC {self.user.reg_no} - {self.user.get_kyc_status_display()}'
+@property
+def kyc_status_display(self) -> str:
+    return self.get_kyc_status_display()
 
 
 class EmailConfirmationCode(models.Model):
