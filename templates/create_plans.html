@@ -54,11 +54,7 @@
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-md text-light-on-surface">Funding Source</span>
             <select id="cp-source" name="funding_source" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
-<<<<<<< HEAD
               <option value="deposit">Bank Transfer (details unavailable)</option>
-=======
-              <option value="deposit">Bank Deposit</option>
->>>>>>> ea32552 (MAIN)
               <option value="balance">Investment Balance (₦{{ total_principal_available|floatformat:2 }})</option>
             </select>
           </label>
@@ -67,10 +63,6 @@
             <span class="font-label text-label-md text-light-on-surface">Currency</span>
             <select id="cp-currency" name="currency" onchange="window.recalcPlan()" class="w-full rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm px-gutter-sm py-gutter-sm focus:border-dark-brown focus:ring-dark-brown">
               <option value="NGN">Naira (₦)</option>
-<<<<<<< HEAD
-=======
-              <option value="USD">Dollar ($)</option>
->>>>>>> ea32552 (MAIN)
             </select>
           </label>
         </div>
@@ -126,7 +118,6 @@
         <div class="text-right">
           <span class="font-body text-body-sm text-light-on-primary-container">Est. Interest</span>
           <p id="proj-total" class="font-headline text-title-lg text-on-dark-brown tabular-nums">+₦2,465.75</p>
-<<<<<<< HEAD
           <p id="proj-total-daily" class="font-body text-body-sm text-light-on-primary-container tabular-nums">₦27.40 / day</p>
         </div>
       </div>
@@ -138,28 +129,11 @@
 
       <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
         Continue
-=======
-        </div>
-      </div>
-
-      <!-- Transfer Details -->
-      <div class="bg-gold-tint text-on-gold-tint rounded-lg p-gutter-md font-body text-body-sm">
-        <strong>{{ corporate_account_name }}</strong> • {{ corporate_bank_name }} • <span class="font-mono">{{ corporate_account_number }}</span><br>
-        Narration: <strong class="font-mono">{{ user.reg_no }}</strong> • Min: ₦5,000 (${{ min_invest_usd }} USD)
-      </div>
-
-      <button type="submit" class="w-full bg-dark-brown text-on-dark-brown font-label text-label-lg px-gutter-xl py-gutter-md rounded-md shadow-sm hover:bg-brown-hover transition-colors">
-        Submit Transfer
->>>>>>> ea32552 (MAIN)
       </button>
     </form>
   </main>
 
-<<<<<<< HEAD
   <div class="mt-auto pb-[76px]">
-=======
-  <div class="pb-[76px]">
->>>>>>> ea32552 (MAIN)
     {% include "partials/footer.html" %}
   </div>
   {% include "partials/bottom_nav.html" with active_tab="invest" %}
@@ -169,20 +143,11 @@
 <script>
   window.cpAvailablePrincipal = parseFloat('{{ total_principal_available|default:"0" }}') || 0;
   window.cpMinNgn = parseFloat('{{ min_invest_ngn|default:"5000" }}') || 5000;
-<<<<<<< HEAD
-=======
-  window.cpMinUsd = parseFloat('{{ min_invest_usd|default:"3.09" }}') || 3.09;
-  window.cpNgnPerUsd = parseFloat('{{ ngn_per_usd|default:"1620" }}') || 1620;
->>>>>>> ea32552 (MAIN)
 
   window.recalcPlan = function () {
     var sel = document.getElementById('plan-type');
     var amountEl = document.getElementById('plan-amount');
     var daysEl = document.getElementById('plan-days');
-<<<<<<< HEAD
-=======
-    var curEl = document.getElementById('cp-currency');
->>>>>>> ea32552 (MAIN)
     var srcEl = document.getElementById('cp-source');
     var errEl = document.getElementById('cp-error');
     if (!sel || !amountEl || !daysEl) return true;
@@ -191,18 +156,11 @@
     var ratePct = parseFloat(opt.getAttribute('data-rate')) || 10;
     var planMin = Math.max(window.cpMinNgn, parseFloat(opt.getAttribute('data-min')) || window.cpMinNgn);
     var rate = ratePct / 100.0;
-<<<<<<< HEAD
     var ngnAmt = parseFloat(amountEl.value) || 0;
-=======
-    var rawAmt = parseFloat(amountEl.value) || 0;
-    var cur = curEl ? curEl.value : 'NGN';
-    var ngnAmt = cur === 'USD' ? rawAmt * window.cpNgnPerUsd : rawAmt;
->>>>>>> ea32552 (MAIN)
     var days = parseInt(daysEl.value, 10) || 90;
     var daily = (ngnAmt * rate) / 365;
     var total = daily * days;
 
-<<<<<<< HEAD
     var dailyText = '₦' + daily.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / day';
     document.getElementById('proj-daily').textContent = dailyText;
     document.getElementById('proj-total').textContent = '+₦' + total.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -212,19 +170,6 @@
     if (amountEl.value !== '') {
       if (ngnAmt < planMin) {
         errEl.textContent = 'Minimum investment for this plan is ₦' + planMin.toLocaleString('en-NG', { minimumFractionDigits: 2 }) + '.';
-=======
-    document.getElementById('proj-daily').textContent = '₦' + daily.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / day';
-    document.getElementById('proj-total').textContent = '+₦' + total.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    if (amountEl.value !== '') {
-      if (cur === 'USD' && rawAmt < (planMin / window.cpNgnPerUsd)) {
-        errEl.textContent = 'Minimum investment for this plan is $' + Math.ceil((planMin / window.cpNgnPerUsd) * 100) / 100 + ' USD (₦' + planMin.toLocaleString('en-NG') + ').';
-        errEl.classList.remove('hidden');
-        return false;
-      }
-      if (cur === 'NGN' && rawAmt < planMin) {
-        errEl.textContent = 'Minimum investment for this plan is ₦' + planMin.toLocaleString('en-NG', { minimumFractionDigits: 2 }) + ' ($' + window.cpMinUsd.toFixed(2) + '+ USD).';
->>>>>>> ea32552 (MAIN)
         errEl.classList.remove('hidden');
         return false;
       }

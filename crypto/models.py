@@ -31,20 +31,14 @@ class CryptoWallet(models.Model):
     NETWORK_BITCOIN = 'Bitcoin'
     NETWORK_ETHEREUM = 'Ethereum'
     NETWORK_SOLANA = 'Solana'
-<<<<<<< HEAD
     NETWORK_TON = 'TON'
-=======
->>>>>>> ea32552 (MAIN)
 
     NETWORK_CHOICES = [
         (NETWORK_TRC20, 'TRON (TRC20)'),
         (NETWORK_BITCOIN, 'Bitcoin Network'),
         (NETWORK_ETHEREUM, 'Ethereum (ERC20)'),
         (NETWORK_SOLANA, 'Solana Network'),
-<<<<<<< HEAD
         (NETWORK_TON, 'TON Network'),
-=======
->>>>>>> ea32552 (MAIN)
     ]
 
     user = models.ForeignKey(
@@ -54,11 +48,7 @@ class CryptoWallet(models.Model):
     )
     asset = models.CharField(max_length=12, choices=ASSET_CHOICES)
     network = models.CharField(max_length=24, choices=NETWORK_CHOICES)
-<<<<<<< HEAD
     address = models.CharField(max_length=128)
-=======
-    address = models.CharField(max_length=128, unique=True)
->>>>>>> ea32552 (MAIN)
     balance = models.DecimalField(max_digits=20, decimal_places=8, default=Decimal('0'))
     is_primary = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

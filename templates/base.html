@@ -22,7 +22,6 @@
       theme: {
         extend: {
           colors: {
-<<<<<<< HEAD
             'dark-brown': '#0361F0',
             'on-dark-brown': '#FFFFFF',
             'brown-hover': '#024EC2',
@@ -50,35 +49,6 @@
             'light-on-surface-variant': '#475569',
             'light-outline': '#64748B',
             'light-outline-variant': '#D6E0F0',
-=======
-            'dark-brown': '#4A2C18',
-            'on-dark-brown': '#FFFFFF',
-            'brown-hover': '#3A2111',
-            'gold': '#F2B438',
-            'on-gold': '#1F1610',
-            'gold-tint': '#FBF0D9',
-            'on-gold-tint': '#4A2E05',
-            'light-primary': '#4A2C18',
-            'light-on-primary': '#FFFFFF',
-            'light-primary-container': '#2E1A0C',
-            'light-on-primary-container': '#F2DFCA',
-            'light-secondary': '#7C5318',
-            'light-on-secondary': '#FFFFFF',
-            'light-secondary-container': '#F7DFB8',
-            'light-on-secondary-container': '#2C1B03',
-            'light-background': '#FAF7F2',
-            'light-on-background': '#1F1812',
-            'light-surface': '#FAF7F2',
-            'light-surface-container-lowest': '#FFFFFF',
-            'light-surface-container-low': '#F4EFE7',
-            'light-surface-container': '#EDE6DC',
-            'light-surface-container-high': '#E6DDD1',
-            'light-surface-container-highest': '#DFD5C7',
-            'light-on-surface': '#1F1812',
-            'light-on-surface-variant': '#625246',
-            'light-outline': '#8C7A6B',
-            'light-outline-variant': '#E3D7C9',
->>>>>>> ea32552 (MAIN)
             'light-success': '#2E6A44',
             'light-on-success': '#FFFFFF',
             'light-success-container': '#E2F2E6',
@@ -393,11 +363,7 @@
     document.addEventListener('htmx:afterSettle', window.syncDarkModeIcons);
   </script>
 </head>
-<<<<<<< HEAD
 <body hx-boost="true" hx-indicator="#global-htmx-bar" class="bg-[#071A3E] dark:bg-[#040E22] text-light-on-surface font-body antialiased min-h-screen flex flex-col">
-=======
-<body hx-boost="true" hx-indicator="#global-htmx-bar" class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
->>>>>>> ea32552 (MAIN)
   <div id="global-htmx-bar" class="htmx-progress" aria-hidden="true"></div>
 
   <div id="inactivity-guard"
@@ -411,11 +377,7 @@
   {% include "partials/biometric_lock_overlay.html" %}
   {% endif %}
 
-<<<<<<< HEAD
   <div class="flex-1 flex flex-col w-full max-w-7xl mx-auto bg-light-surface dark:bg-[#0B1220] shadow-2xl">
-=======
-  <div class="flex-1 flex flex-col">
->>>>>>> ea32552 (MAIN)
     {% block body %}{% endblock %}
   </div>
 </body>

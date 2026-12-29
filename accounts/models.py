@@ -7,14 +7,13 @@ from django.utils import timezone
 
 
 class User(AbstractUser):
-<<<<<<< HEAD
     INVESTMENT_NAIRA = 'naira'
+    # Retained so existing crypto accounts can keep using their wallets.
+    INVESTMENT_CRYPTO = 'crypto'
     INVESTMENT_TYPE_CHOICES = [
         (INVESTMENT_NAIRA, 'Naira Savings'),
     ]
 
-=======
->>>>>>> ea32552 (MAIN)
     ROLE_CUSTOMER = 'customer'
     ROLE_ADMIN = 'admin'
     ROLE_COMPLIANCE = 'compliance'
@@ -46,14 +45,11 @@ class User(AbstractUser):
     reg_no = models.CharField(max_length=24, unique=True, blank=True)
     full_name = models.CharField(max_length=150, blank=True)
     phone_number = models.CharField(max_length=32, blank=True)
-<<<<<<< HEAD
     investment_type = models.CharField(
         max_length=10,
         choices=INVESTMENT_TYPE_CHOICES,
         default=INVESTMENT_NAIRA,
     )
-=======
->>>>>>> ea32552 (MAIN)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_CUSTOMER)
     passport_photo = models.FileField(upload_to='passports/', blank=True, null=True)
 
@@ -105,14 +101,6 @@ class User(AbstractUser):
         return self.is_staff or self.role in {self.ROLE_ADMIN, self.ROLE_COMPLIANCE}
 
     @property
-<<<<<<< HEAD
-=======
-    def primary_wallet_address(self):
-        wallet = self.crypto_wallets.filter(is_primary=True).first() or self.crypto_wallets.first()
-        return wallet.address if wallet else ''
-
-    @property
->>>>>>> ea32552 (MAIN)
     def has_transaction_pin(self):
         return bool(self.transaction_pin_hash)
 
@@ -187,18 +175,12 @@ class EmailConfirmationCode(models.Model):
     PURPOSE_SIGNUP = 'signup'
     PURPOSE_DETAIL_CHANGE = 'detail_change'
     PURPOSE_TWO_FACTOR = 'two_factor'
-<<<<<<< HEAD
     PURPOSE_PASSWORD_RESET = 'password_reset'
-=======
->>>>>>> ea32552 (MAIN)
     PURPOSE_CHOICES = [
         (PURPOSE_SIGNUP, 'Signup Email Confirmation'),
         (PURPOSE_DETAIL_CHANGE, 'Account Detail Change Confirmation'),
         (PURPOSE_TWO_FACTOR, 'Two-Factor Login Code'),
-<<<<<<< HEAD
         (PURPOSE_PASSWORD_RESET, 'Password Reset'),
-=======
->>>>>>> ea32552 (MAIN)
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_codes')

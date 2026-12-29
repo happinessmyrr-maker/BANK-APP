@@ -1,15 +1,9 @@
 from decimal import Decimal
-<<<<<<< HEAD
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import redirect, render
-=======
-from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
-from django.shortcuts import render
->>>>>>> ea32552 (MAIN)
 
 from investments.models import UserInvestment
 from plans.management.commands.seed_plans import ensure_default_plans

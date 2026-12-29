@@ -4,20 +4,43 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-try:
+if os.environ.get("VERCEL") != "1" and os.environ.get("DJANGO_DEBUG") != "0":
     from dotenv import load_dotenv
-    load_dotenv(BASE_DIR / ".env")
-except ImportError:
-    pass
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "dev-insecure-dethri-key-change-in-production"
-)
+    load_dotenv(BASE_DIR / ".env")
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DEBUG is disabled.")
+    SECRET_KEY = "dev-insecure-dethri-key-change-in-production"
+elif not DEBUG and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be a strong, randomly generated value.")
+
+
+def _env_flag(name, default):
+    return os.environ.get(name, "1" if default else "0") == "1"
+
+
+SECURE_SSL_REDIRECT = _env_flag("SECURE_SSL_REDIRECT", not DEBUG)
+SESSION_COOKIE_SECURE = _env_flag("SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SECURE = _env_flag("CSRF_COOKIE_SECURE", not DEBUG)
+SECURE_HSTS_SECONDS = int(
+    os.environ.get("SECURE_HSTS_SECONDS", "31536000" if not DEBUG else "0")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_flag("SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+SECURE_HSTS_PRELOAD = _env_flag("SECURE_HSTS_PRELOAD", False)
+if _env_flag("DJANGO_USE_X_FORWARDED_PROTO", not DEBUG):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Allowed domains
 _raw_hosts = os.environ.get(
@@ -95,13 +118,28 @@ ASGI_APPLICATION = "dethri.asgi.application"
 
 # Database configuration
 DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
+if DB_ENGINE not in {"mysql", "sqlite"}:
+    raise ImproperlyConfigured("DB_ENGINE must be either 'mysql' or 'sqlite'.")
+if not DEBUG and DB_ENGINE != "mysql":
+    raise ImproperlyConfigured("Production deployments must use a persistent MySQL database.")
+if not DEBUG:
+    missing_database_settings = [
+        name
+        for name in ("DB_NAME", "DB_USER", "DB_PASSWORD", "DB_HOST")
+        if not os.environ.get(name)
+    ]
+    if missing_database_settings:
+        raise ImproperlyConfigured(
+            "Set production database environment variables: "
+            + ", ".join(missing_database_settings)
+        )
 
 if DB_ENGINE == "mysql":
     try:
         import pymysql
         pymysql.install_as_MySQLdb()
-    except ImportError:
-        pass
+    except ImportError as exc:
+        raise ImproperlyConfigured("PyMySQL is required when DB_ENGINE=mysql.") from exc
 
     DATABASES = {
         "default": {
@@ -198,6 +236,9 @@ else:
         "EMAIL_BACKEND",
         "django.core.mail.backends.console.EmailBackend"
     )
+
+if not DEBUG and EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":
+    raise ImproperlyConfigured("Configure a production email backend before deploying.")
 
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",

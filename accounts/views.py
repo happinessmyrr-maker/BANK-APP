@@ -1,6 +1,7 @@
 import json
-<<<<<<< HEAD
+import logging
 import secrets
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -13,18 +14,8 @@ from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
-=======
-
-from django.conf import settings
-from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
-from django.views.decorators.http import require_POST
->>>>>>> ea32552 (MAIN)
 
 from accounts.chatbot import generate_bot_reply
 from accounts.models import EmailConfirmationCode, KYCProfile, SupportMessage, User
@@ -34,33 +25,37 @@ from accounts.security import (
     send_password_change_alert,
     verify_totp_code,
 )
-<<<<<<< HEAD
-=======
-from crypto.services import ensure_user_wallets
-from dethri.demo_alerts import DEMO_ALERTS
->>>>>>> ea32552 (MAIN)
+
+logger = logging.getLogger(__name__)
 
 
-def _authenticate_user(request, identifier, password):
+def _authenticate_user(request, identifier, password) -> User | None:
     user = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(
         reg_no__iexact=identifier
     ).first() or User.objects.filter(username__iexact=identifier).first()
     if user and user.check_password(password):
         return user
-    return authenticate(request, username=identifier, password=password)
+    authenticated_user = authenticate(request, username=identifier, password=password)
+    return authenticated_user if isinstance(authenticated_user, User) else None
 
 
-def _complete_login(request, user, next_url='investments:dashboard'):
+def _safe_next_url(request, next_url: str | None) -> str:
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return 'investments:dashboard'
+
+
+def _complete_login(request, user: User, next_url='investments:dashboard'):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-<<<<<<< HEAD
-=======
-    ensure_user_wallets(user)
->>>>>>> ea32552 (MAIN)
     if user.biometric_lock_enabled:
         request.session['biometric_unlocked'] = False
     else:
         request.session['biometric_unlocked'] = True
-    return redirect(next_url or 'investments:dashboard')
+    return redirect(_safe_next_url(request, next_url))
 
 
 def signup_view(request):
@@ -72,10 +67,7 @@ def signup_view(request):
         full_name = request.POST.get('full_name', '').strip()
         email = request.POST.get('email', '').strip().lower()
         phone_number = request.POST.get('phone_number', '').strip()
-<<<<<<< HEAD
         investment_type = User.INVESTMENT_NAIRA
-=======
->>>>>>> ea32552 (MAIN)
         bank_name = request.POST.get('bank_name', '').strip()
         account_number = request.POST.get('account_number', '').strip()
         password = request.POST.get('password', '')
@@ -86,23 +78,15 @@ def signup_view(request):
             'full_name': full_name,
             'email': email,
             'phone_number': phone_number,
-<<<<<<< HEAD
             'investment_type': investment_type,
-=======
->>>>>>> ea32552 (MAIN)
             'bank_name': bank_name,
             'account_number': account_number,
         }
 
-<<<<<<< HEAD
         if not all([full_name, email, phone_number, password, transaction_pin]) or not passport_photo:
             context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
         elif not all([bank_name, account_number]):
             context['error'] = 'Please provide your bank and account number for Naira Savings.'
-=======
-        if not all([full_name, email, phone_number, bank_name, account_number, password, transaction_pin]) or not passport_photo:
-            context['error'] = 'Please complete all fields including your passport photo and 4-digit Transaction PIN.'
->>>>>>> ea32552 (MAIN)
         elif not account_number.isdigit() or len(account_number) != 10:
             context['error'] = 'Account number must be exactly 10 digits.'
         elif len(password) < 8:
@@ -111,16 +95,18 @@ def signup_view(request):
             context['error'] = 'Transaction PIN must be 4 to 6 digits.'
         elif User.objects.filter(email__iexact=email).exists():
             context['error'] = 'An account with this email already exists.'
+        elif password_error := _password_validation_error(
+            password,
+            User(username=email, email=email, full_name=full_name),
+        ):
+            context['error'] = password_error
         else:
             user = User(
                 username=email,
                 email=email,
                 full_name=full_name,
                 phone_number=phone_number,
-<<<<<<< HEAD
                 investment_type=investment_type,
-=======
->>>>>>> ea32552 (MAIN)
                 bank_name=bank_name,
                 account_number=account_number,
                 account_name=full_name.upper(),
@@ -130,10 +116,6 @@ def signup_view(request):
             user.set_password(password)
             user.set_transaction_pin(transaction_pin)
             user.save()
-<<<<<<< HEAD
-=======
-            ensure_user_wallets(user)
->>>>>>> ea32552 (MAIN)
             send_confirmation_email(user, EmailConfirmationCode.PURPOSE_SIGNUP, request=request)
             request.session['pending_confirm_user_id'] = user.pk
             messages.info(
@@ -143,6 +125,14 @@ def signup_view(request):
             return redirect('accounts:confirm_email')
 
     return render(request, 'sign_up.html', context)
+
+
+def _password_validation_error(password, user=None):
+    try:
+        password_validation.validate_password(password, user)
+    except ValidationError as exc:
+        return ' '.join(exc.messages)
+    return ''
 
 
 def confirm_email_view(request):
@@ -203,7 +193,6 @@ def confirm_email_token_view(request, token):
     return _complete_login(request, user)
 
 
-<<<<<<< HEAD
 def password_reset_request_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
@@ -284,17 +273,15 @@ def password_reset_confirm_view(request, token):
     return render(request, 'password_reset_confirm.html', {'error': error})
 
 
-=======
->>>>>>> ea32552 (MAIN)
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('investments:dashboard')
 
-<<<<<<< HEAD
-    context = {'error': None}
-=======
-    context = {'error': None, 'demo_alerts': DEMO_ALERTS}
->>>>>>> ea32552 (MAIN)
+    context: dict[str, str | None] = {'error': None}
+    next_url = _safe_next_url(
+        request,
+        request.POST.get('next') or request.GET.get('next'),
+    )
     if request.method == 'POST':
         identifier = request.POST.get('identifier', '').strip()
         password = request.POST.get('password', '')
@@ -314,10 +301,10 @@ def login_view(request):
                 if user.two_factor_method == User.TWO_FA_EMAIL:
                     send_confirmation_email(user, EmailConfirmationCode.PURPOSE_TWO_FACTOR, request=request)
                 request.session['pending_2fa_user_id'] = user.pk
-                request.session['pending_2fa_next'] = request.GET.get('next') or ''
+                request.session['pending_2fa_next'] = next_url
                 return redirect('accounts:verify_2fa')
 
-            return _complete_login(request, user, request.GET.get('next') or 'investments:dashboard')
+            return _complete_login(request, user, next_url)
 
         context['error'] = 'Invalid Email / Registration Number or password.'
 
@@ -443,11 +430,7 @@ def kyc_document_view(request, user_id, doc_field):
 
 @login_required
 def profile_view(request):
-<<<<<<< HEAD
     wallets = []
-=======
-    wallets = ensure_user_wallets(request.user)
->>>>>>> ea32552 (MAIN)
     pending_detail_change = EmailConfirmationCode.objects.filter(
         user=request.user,
         purpose=EmailConfirmationCode.PURPOSE_DETAIL_CHANGE,
@@ -534,15 +517,19 @@ def profile_view(request):
             elif new_pw != confirm_pw:
                 messages.error(request, 'New password and confirmation do not match.')
             else:
-                request.user.set_password(new_pw)
-                request.user.password_changed_at = timezone.now()
-                request.user.save()
-                login(request, request.user, backend='django.contrib.auth.backends.ModelBackend')
-                send_password_change_alert(request.user)
-                messages.warning(
-                    request,
-                    'Password updated. For your security, transactions are disabled for the next 4 hours.',
-                )
+                password_error = _password_validation_error(new_pw, request.user)
+                if password_error:
+                    messages.error(request, password_error)
+                else:
+                    request.user.set_password(new_pw)
+                    request.user.password_changed_at = timezone.now()
+                    request.user.save()
+                    login(request, request.user, backend='django.contrib.auth.backends.ModelBackend')
+                    send_password_change_alert(request.user)
+                    messages.warning(
+                        request,
+                        'Password updated. For your security, transactions are disabled for the next 4 hours.',
+                    )
 
         elif action == 'update_pin':
             current_pw = request.POST.get('current_password', '')
@@ -592,23 +579,13 @@ def profile_view(request):
         welcome = SupportMessage.objects.create(
             user=request.user,
             sender_type=SupportMessage.SENDER_BOT,
-<<<<<<< HEAD
             message='Welcome to DeThri Customer Care. Send us a message about your issue and our support team will reply in this chat.',
-=======
-            message=generate_bot_reply(request.user, 'help'),
->>>>>>> ea32552 (MAIN)
             is_read_by_admin=True,
         )
         chat_messages = [welcome]
 
     context = {
         'wallets': wallets,
-<<<<<<< HEAD
-=======
-        'corporate_bank_name': settings.CORPORATE_BANK_NAME,
-        'corporate_account_name': settings.CORPORATE_ACCOUNT_NAME,
-        'corporate_account_number': settings.CORPORATE_ACCOUNT_NUMBER,
->>>>>>> ea32552 (MAIN)
         'pending_detail_change': pending_detail_change,
         'chat_messages': chat_messages,
     }
@@ -619,26 +596,26 @@ def profile_view(request):
 @require_POST
 def security_state_view(request):
     """Update fingerprint lock, camera permission, and contacts permission preferences."""
-    try:
-        data = json.loads(request.body.decode('utf-8') or '{}')
-    except json.JSONDecodeError:
-        data = request.POST
+    data = _request_data(request)
+    if data is None:
+        return JsonResponse({'ok': False, 'error': 'Invalid settings request.'}, status=400)
+
+    boolean_fields = {
+        'biometric_lock_enabled': 'biometric_lock_enabled',
+        'camera_permission_granted': 'camera_permission_granted',
+        'contacts_permission_granted': 'contacts_permission_granted',
+    }
+    if any(field in data and not isinstance(data[field], bool) for field in boolean_fields):
+        return JsonResponse({'ok': False, 'error': 'Permission values must be boolean.'}, status=400)
 
     updated_fields = []
-    if 'biometric_lock_enabled' in data:
-        request.user.biometric_lock_enabled = bool(data['biometric_lock_enabled'])
-        updated_fields.append('biometric_lock_enabled')
-        if request.user.biometric_lock_enabled:
-            request.session['biometric_unlocked'] = True
-    if 'biometric_credential_id' in data and data['biometric_credential_id']:
-        request.user.biometric_credential_id = str(data['biometric_credential_id'])[:255]
-        updated_fields.append('biometric_credential_id')
-    if 'camera_permission_granted' in data:
-        request.user.camera_permission_granted = bool(data['camera_permission_granted'])
-        updated_fields.append('camera_permission_granted')
-    if 'contacts_permission_granted' in data:
-        request.user.contacts_permission_granted = bool(data['contacts_permission_granted'])
-        updated_fields.append('contacts_permission_granted')
+    for field, attribute in boolean_fields.items():
+        if field in data:
+            value = data[field]
+            setattr(request.user, attribute, value)
+            updated_fields.append(attribute)
+            if field == 'biometric_lock_enabled' and value:
+                request.session['biometric_unlocked'] = True
 
     if updated_fields:
         request.user.save(update_fields=updated_fields)
@@ -651,22 +628,30 @@ def security_state_view(request):
     })
 
 
+def _request_data(request):
+    if request.content_type != 'application/json':
+        return request.POST
+    try:
+        data = json.loads(request.body.decode('utf-8') or '{}')
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 @login_required
 @require_POST
 def biometric_unlock_view(request):
-    """Unlock the fingerprint/biometric lock screen using WebAuthn verification or Transaction PIN."""
-    try:
-        data = json.loads(request.body.decode('utf-8') or '{}')
-    except json.JSONDecodeError:
-        data = request.POST
+    """Unlock the app lock with the account's transaction PIN."""
+    data = _request_data(request)
+    if data is None:
+        return JsonResponse({'ok': False, 'error': 'Invalid unlock request.'}, status=400)
 
     mode = data.get('mode', 'pin')
     if mode == 'webauthn':
-        cred_id = str(data.get('credential_id', '')).strip()
-        if cred_id and (not request.user.biometric_credential_id or cred_id == request.user.biometric_credential_id):
-            request.session['biometric_unlocked'] = True
-            return JsonResponse({'ok': True})
-        return JsonResponse({'ok': False, 'error': 'Biometric credential did not match.'}, status=400)
+        return JsonResponse(
+            {'ok': False, 'error': 'Biometric verification is unavailable. Use your Transaction PIN.'},
+            status=400,
+        )
 
     pin = str(data.get('transaction_pin', '')).strip()
     if request.user.check_transaction_pin(pin):
@@ -678,17 +663,12 @@ def biometric_unlock_view(request):
 @login_required
 @require_POST
 def support_chat_view(request):
-<<<<<<< HEAD
     """Send a customer-care message or request an explicit quick FAQ answer."""
-=======
-    """Save user inquiry, generate project-informed bot reply, and persist for admin visibility."""
->>>>>>> ea32552 (MAIN)
     is_json = request.content_type == 'application/json' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     if request.content_type == 'application/json':
         try:
             payload = json.loads(request.body.decode('utf-8') or '{}')
         except json.JSONDecodeError:
-<<<<<<< HEAD
             return JsonResponse({'ok': False, 'error': 'Invalid message request.'}, status=400)
         msg_text = str(payload.get('message', '')).strip()
         target_user_id = payload.get('user_id')
@@ -742,37 +722,10 @@ def support_chat_view(request):
                 message=generate_bot_reply(request.user, msg_text),
                 is_read_by_admin=True,
             ))
-=======
-            payload = {}
-        msg_text = str(payload.get('message', '')).strip()
-    else:
-        msg_text = request.POST.get('message', '').strip()
-
-    if not msg_text:
-        if is_json:
-            return JsonResponse({'ok': False, 'error': 'Please enter your question.'}, status=400)
-        messages.error(request, 'Please type a message before sending.')
-        return redirect('accounts:profile')
-
-    user_msg = SupportMessage.objects.create(
-        user=request.user,
-        sender_type=SupportMessage.SENDER_USER,
-        message=msg_text,
-        is_read_by_admin=False,
-    )
-    bot_text = generate_bot_reply(request.user, msg_text)
-    bot_msg = SupportMessage.objects.create(
-        user=request.user,
-        sender_type=SupportMessage.SENDER_BOT,
-        message=bot_text,
-        is_read_by_admin=True,
-    )
->>>>>>> ea32552 (MAIN)
 
     if is_json:
         return JsonResponse({
             'ok': True,
-<<<<<<< HEAD
             'messages': [_serialize_support_message(message) for message in response_messages],
         })
 
@@ -836,7 +789,8 @@ def support_chat_updates_view(request):
 @require_http_methods(['GET'])
 def google_login_view(request):
     client_id = getattr(settings, 'GOOGLE_CLIENT_ID', '')
-    if not client_id:
+    client_secret = getattr(settings, 'GOOGLE_CLIENT_SECRET', '')
+    if not client_id or not client_secret:
         messages.error(request, 'Google OAuth is not configured yet. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.')
         return redirect('accounts:login')
     state = secrets.token_urlsafe(24)
@@ -886,6 +840,8 @@ def google_callback_view(request):
         )
         with urllib.request.urlopen(token_req, timeout=10) as resp:
             token_json = json.loads(resp.read().decode('utf-8'))
+        if not isinstance(token_json, dict):
+            raise ValueError('Invalid token response')
 
         access_token = token_json.get('access_token')
         if not access_token:
@@ -897,8 +853,15 @@ def google_callback_view(request):
         )
         with urllib.request.urlopen(info_req, timeout=10) as resp:
             user_info = json.loads(resp.read().decode('utf-8'))
-    except Exception:
+        if not isinstance(user_info, dict):
+            raise ValueError('Invalid user profile response')
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        logger.warning('Google sign-in request failed: %s', exc)
         messages.error(request, 'Could not complete Google sign-in. Please try again.')
+        return redirect('accounts:login')
+
+    if user_info.get('email_verified') is not True:
+        messages.error(request, 'Google sign-in requires a verified email address.')
         return redirect('accounts:login')
 
     email = (user_info.get('email') or '').strip().lower()
@@ -925,22 +888,3 @@ def google_callback_view(request):
         user.save(update_fields=['email_verified'])
 
     return _complete_login(request, user)
-=======
-            'messages': [
-                {
-                    'id': user_msg.pk,
-                    'sender_type': user_msg.sender_type,
-                    'message': user_msg.message,
-                    'created_at': timezone.localtime(user_msg.created_at).strftime('%H:%M'),
-                },
-                {
-                    'id': bot_msg.pk,
-                    'sender_type': bot_msg.sender_type,
-                    'message': bot_msg.message,
-                    'created_at': timezone.localtime(bot_msg.created_at).strftime('%H:%M'),
-                },
-            ],
-        })
-
-    return redirect('accounts:profile')
->>>>>>> ea32552 (MAIN)
